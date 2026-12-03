@@ -95,7 +95,7 @@ for (const st of stories) {
   (st.cats || []).forEach((c) => { if (!CATS.has(c)) err.push('kategorie ' + c); });
   if (!Array.isArray(st.ages) || st.ages.length !== 2) err.push('ages');
   if (st.free !== false) err.push('free má být false');
-  if (![5, 10, 15].includes(st.delka)) err.push('delka');
+  if (!Number.isInteger(st.delka) || st.delka < 3 || st.delka > 20) err.push('delka');
   const out = {};
   for (const [k, c] of Object.entries(FAM)) {
     try {

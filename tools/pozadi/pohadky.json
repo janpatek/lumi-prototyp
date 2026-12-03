@@ -617,6 +617,24 @@
       {"p":51,"at":"Pusou bubliny.","fx":"vana","kdy":"po"}
     ]
   },
+  "kapr-zlatak": {
+    "styl": "vanoce",
+    "kulisa": [{"od":0,"id":"krb-vanoce"},{"od":1,"id":"namesti"},{"od":5,"id":"krb-vanoce"},{"od":13,"id":"noc-okno"},{"od":15,"id":"krb-vanoce"},{"od":24,"id":"snih-ticho"},{"od":41,"id":"krb-vanoce"},{"od":44,"id":"noc-okno"}],
+    "fx": [
+      {"p":2,"at":"všude kolem to šplouchá","fx":"splouchnuti","kdy":"po"},
+      {"p":5,"at":"vana se studenou vodou","fx":"kohoutek","kdy":"po"},
+      {"p":7,"at":"udělal blub","fx":"bubliny","kdy":"po"},
+      {"p":23,"at":"do velkého kbelíku. Šplouch.","fx":"splouchnuti","kdy":"po"},
+      {"p":27,"at":"U kostela stáli skauti","fx":"zvon","kdy":"pred"},
+      {"p":28,"at":"třpytil tenoučký led","fx":"led","kdy":"po"},
+      {"p":35,"at":"Pak mávl ocasem.","fx":"ryba-plesk","kdy":"po"},
+      {"p":36,"at":"jednou, dvakrát, třikrát","fx":"trpyt","kdy":"po"},
+      {"p":38,"at":"Rákosí zašumělo","fx":"vitr","kdy":"spolu"},
+      {"p":42,"at":"A pak cinkl zvoneček.","fx":"zvonecky","kdy":"po"},
+      {"p":43,"at":"Papír šustil","fx":"darek","kdy":"spolu"},
+      {"p":44,"at":"zdálo o rybníku","fx":"harfa","kdy":"po"}
+    ]
+  },
   "karneval-masek": {
     "styl": "oslava",
     "kulisa": null,
@@ -1227,6 +1245,24 @@
       {"p":27,"at":"Jako když se přes noc nabíjí baterka","fx":"pocitac","kdy":"po"},
       {"p":30,"at":"Při tom uklízení","fx":"harfa","kdy":"pred"},
       {"p":38,"at":"A já letím do práce","fx":"kridla-ptak","kdy":"po"}
+    ]
+  },
+  "prospany-silvestr": {
+    "styl": "zima",
+    "kulisa": [{"od":0,"id":"domov-rano"},{"od":9,"id":"krb-vanoce"},{"od":19,"id":"noc-okno"},{"od":22,"id":"domov-rano"},{"od":38,"id":"snih-ticho"},{"od":42,"id":"krb-vanoce"},{"od":46,"id":"noc-okno"}],
+    "fx": [
+      {"p":4,"at":"Hup, a je pryč.","fx":"mlaskani","kdy":"po"},
+      {"p":12,"at":"Hodiny tikaly pomalu","fx":"hodiny-tikani","kdy":"spolu"},
+      {"p":16,"at":"začala víčka těžknout","fx":"zivnuti","kdy":"po"},
+      {"p":18,"at":"Pak už bylo ticho.","fx":"harfa","kdy":"po"},
+      {"p":19,"at":"Ohňostroje kreslily do tmy","fx":"trpyt","kdy":"spolu"},
+      {"p":23,"at":"Postel. Peřina.","fx":"perina","kdy":"pred"},
+      {"p":24,"at":"k oknu","fx":"kroky-beh","kdy":"po"},
+      {"p":25,"at":"Soused venčil psa","fx":"pes-stekot","kdy":"po"},
+      {"p":28,"at":"s hrnkem kávy","fx":"lzicka-hrnek","kdy":"po"},
+      {"p":36,"at":"nový kalendář","fx":"papir","kdy":"po"},
+      {"p":37,"at":"K obědu byla čočka.","fx":"nadobi","kdy":"pred"},
+      {"p":40,"at":"Na větvi seděl kos","fx":"ptaci-zpev","kdy":"po"}
     ]
   },
   "prvni-den-ve-skolce": {
