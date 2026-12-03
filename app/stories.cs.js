@@ -42,7 +42,7 @@ const listCz = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + '
 window.STORIES = [
   {
     id: 'hvezdicka',
-    free: true,
+    free: false,
     cats: ['noc'],
     ages: [2, 7],
     mood: 'lullaby',
@@ -6865,7 +6865,7 @@ window.STORIES = [
   },
   {
     id: 'kapr-zlatak',
-    free: false,
+    free: true,
     cats: ['vanoce', 'zvirata'],
     ages: [3, 8],
     mood: 'adventure',
