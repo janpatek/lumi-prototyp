@@ -765,6 +765,8 @@ function savePerson() {
 // cena předplatného: z obchodu (App Store / Google Play), jinak česká cena; slovenská je v textu u plánu
 // trial: má účet nárok na zkušební dobu zdarma? Říká to obchod (kdo ji už vyčerpal, platí hned). Dokud to v aplikaci
 // nevíme, zkušební dobu neslibujeme. Na webu se nic nekupuje, tam text jen popisuje nabídku pro nové rodiny.
+// uklidnění u zkušební doby: připomínku naplánuje billing.js (remind) po nákupu, pokud rodič povolí upozornění
+const TRIAL_REMIND = 'Den před koncem zkušební doby vám připomeneme, že se začne platit, když povolíte upozornění. Zrušit můžete kdykoli.';
 const PRICE = { text: '129 Kč', store: false, trial: !BILLING.native, days: 3 };
 const WEB_DEMO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const dny = (n) => `${n} ${n === 1 ? 'den' : n < 5 ? 'dny' : 'dní'}`;
@@ -834,6 +836,7 @@ function paywall() {
       <div class="plans">
         <div class="plan on"><div><b>Měsíčně</b><small>${PRICE.text} / měsíc${PRICE.store ? '' : ' (na Slovensku 4,99 €)'} · zrušit můžete kdykoli</small></div></div>
       </div>
+      ${PRICE.trial && BILLING.native ? `<p class="fine" style="text-align:center">${TRIAL_REMIND}</p>` : ''}
       <p class="fine err" id="buyMsg" role="alert" style="text-align:center" hidden></p>
       ${BILLING.native || WEB_DEMO ? `<button class="btn cta2" data-a="subscribe">${PRICE.trial ? `<span>Vyzkoušet ${dny(PRICE.days)} zdarma,</span><span>pak ${PRICE.text} měsíčně</span>` : `<span>Předplatit</span><span>za ${PRICE.text} měsíčně</span>`}</button>` : '<a class="btn" href="../#end">Stáhnout aplikaci Ospalek</a>'}
       <p class="fine" style="text-align:center">${PRICE.trial ? `${poDnech(PRICE.days)} zdarma ${PRICE.text} měsíčně, dokud předplatné nezrušíte.` : `${PRICE.text} měsíčně, dokud předplatné nezrušíte. Platí se hned při objednání.`} Pohádky se odemknou hned, proto po zaplacení nelze od smlouvy odstoupit do 14 dnů. Pokračováním souhlasíte s <a href="../obchodni-podminky/" target="_blank" rel="noopener">obchodními podmínkami</a>. Jak chráníme vaše údaje, popisují <a href="../ochrana-osobnich-udaju/" target="_blank" rel="noopener">zásady ochrany osobních údajů</a>.</p>
@@ -1469,6 +1472,8 @@ function playPause() {
     ambience.startBackground(P.st, P.i);
     document.querySelector('.the-end')?.remove();
     document.querySelector('.end-rate')?.remove();
+    document.querySelector('.plus-end:not(.self-end .plus-end)')?.remove();
+    document.querySelector('#ptext > .rate')?.remove();
     recVoice() ? playRec() : playSeg();
   }
   // zamčená obrazovka hned, ne až s prvním odstavcem (po úvodní hudbě): jinak iOS ~10 s ukazoval
@@ -1483,6 +1488,27 @@ function jump(d) {
   if (v && P.audio) { P.audio.currentTime = v.starts[P.i]; highlight(); } else if (P.playing && !v) playSeg(); else highlight();
 }
 
+// ---------- nabídka Plus po poslední pohádce zdarma ----------
+// Když rodina dohraje i poslední z pohádek zdarma (všechny zdarma už slyšela celé), ukáže přehrávač pod textem
+// nabídku Plus se jménem dítěte. Po zavření přehrávače se nabídka otevře ještě jednou, nejvýš jednou za 3 dny.
+// Kdy naposledy, si pamatuje jen zařízení (S.plusAskAt, na server se nesynchronizuje, viz sync.js settingsOf).
+const PLUS_ASK_EVERY = 3 * 24 * 3600e3;
+const freeAllHeard = () => { const f = STORIES.filter((s) => s.free); return f.length > 0 && f.every((s) => heardCount(s.id)); };
+function plusOfferHtml() {
+  const c = ctx(heroes());
+  const locked = STORIES.filter((s) => !unlocked(s)).length;
+  const hero = c.g('hlavním hrdinou', 'hlavní hrdinkou', 'hlavními hrdiny', 'hlavními hrdinkami');
+  return `
+    <div class="plus-end">
+      <p class="plus-end-tag">To byla poslední pohádka zdarma</p>
+      <h3>V dalších ${locked} pohádkách ${c.n('je', 'jsou')} ${hero} zase ${esc(c.H)}</h3>
+      <button class="btn cta2" data-a="plusOffer">${PRICE.trial ? `<span>Vyzkoušet ${dny(PRICE.days)} zdarma</span><span>pak ${PRICE.text} měsíčně</span>` : `<span>Odemknout všechny pohádky</span><span>za ${PRICE.text} měsíčně</span>`}</button>
+      ${PRICE.trial && BILLING.native ? `<p class="fine">${TRIAL_REMIND}</p>` : ''}
+    </div>`;
+}
+// nabídka má na konci přednost před hodnocením: dostane jeho místo pod textem a hodnocení se přesune do textu za „Konec“
+const plusOfferDue = () => !!P && !S.premium && P.st.free && freeAllHeard();
+
 function theEnd() {
   resumeClear();
   P.playing = false;
@@ -1496,7 +1522,11 @@ function theEnd() {
   const bedtime = P.st.cats.includes('noc');
   document.getElementById('ptext').insertAdjacentHTML('beforeend', `<div class="the-end"><img src="${bedtime ? MASCOT.sleep : MASCOT.head}" alt=""><h2>${bedtime ? 'Dobrou noc' : 'Konec'}</h2></div>`);
   // hodnocení pod textem (ne v něm: text má nahoře a dole průhledný přechod a posouvá se)
-  document.getElementById('ptext').insertAdjacentHTML('afterend', rateHtml(P.st).replace('class="rate"', 'class="rate end-rate"'));
+  if (plusOfferDue()) {
+    P.plusOffer = true;
+    document.getElementById('ptext').insertAdjacentHTML('beforeend', rateHtml(P.st));
+    document.getElementById('ptext').insertAdjacentHTML('afterend', plusOfferHtml());
+  } else document.getElementById('ptext').insertAdjacentHTML('afterend', rateHtml(P.st).replace('class="rate"', 'class="rate end-rate"'));
   scrollInText(document.querySelector('.the-end'), false);
   document.getElementById('playBtn').innerHTML = I.replay;
   syncMedia();
@@ -1524,7 +1554,7 @@ function selfReadEnd(e) {
   if (box.scrollTop + box.clientHeight >= box.scrollHeight - 40) {
     P.i = P.segs.length; logListen(true);
     const end = box.querySelector('.self-end');
-    if (end && !end.querySelector('.rate')) end.insertAdjacentHTML('beforeend', rateHtml(P.st));
+    if (end && !end.querySelector('.rate')) { end.insertAdjacentHTML('beforeend', rateHtml(P.st)); if (plusOfferDue()) { P.plusOffer = true; end.insertAdjacentHTML('beforeend', plusOfferHtml()); } }
   }
 }
 
@@ -1579,6 +1609,8 @@ function audioRest() {
 
 function closePlayer(keepMedia) {
   resumeClear();
+  // nabídka Plus z konce poslední pohádky zdarma: po zavření přehrávače ji otevřeme jako celou nabídku (nejvýš jednou za 3 dny)
+  const askPlus = keepMedia !== true && P && P.plusOffer && !S.premium && Date.now() - (S.plusAskAt || 0) > PLUS_ASK_EVERY;
   if (P) clearInterval(P.timeIv);
   if (P) { SYNC.playEnd(P.sync, false, P.i / P.segs.length); logListen(false); stopVoice(); P = null; }
   if (keepMedia !== true) MEDIA.stop();
@@ -1586,6 +1618,7 @@ function closePlayer(keepMedia) {
   ambience.stopBackground(true);
   audioRest();
   document.getElementById('player')?.remove();
+  if (askPlus) { S.plusAskAt = Date.now(); store.set(S); paywall(); }
 }
 
 // ---------- Akce ----------
@@ -1713,6 +1746,8 @@ const actions = {
     await OFFLINE.clear(); offlineMemo.clear(); S.offline = []; store.set(S); render();
   },
   paywall,
+  // tlačítko v nabídce na konci poslední pohádky zdarma: nabídka se otevře nad přehrávačem, po zavření přehrávače už se neopakuje
+  plusOffer: () => { S.plusAskAt = Date.now(); store.set(S); paywall(); },
   subscribe: async (el) => {
     // web: jen simulace (platí se jen v mobilní aplikaci přes App Store a Google Play, app/billing.js)
     if (!BILLING.native) { if (WEB_DEMO) { S.premium = true; save(); closeModal(); render(); } return; }
