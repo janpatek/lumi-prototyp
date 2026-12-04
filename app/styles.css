@@ -207,6 +207,12 @@ details summary { cursor: pointer; padding: 10px 0; color: var(--ink-muted); fon
 .bgmode .ico { width: 18px; height: 18px; }
 .voicewarn { font-size: 12px; color: var(--ink-muted); text-align: center; margin-top: 10px; }
 .the-end { text-align: center; padding: 16px 0 24px; }
+.plus-end { text-align: center; margin: 0 auto 10px; max-width: 360px; width: 100%; padding: 10px 14px 12px; border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-soft); }
+.plus-end-tag { margin: 0 0 4px; color: var(--lavender-ink); font-weight: 800; font-size: 14px; }
+.plus-end h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.25; }
+.plus-end .btn { padding: 11px 18px; }
+.plus-end .fine { margin: 8px 0 0; }
+.self-end .plus-end { margin-top: 18px; }
 .the-end img { width: 180px; margin: 0 auto 8px; display: block; }
 /* Kdo čte: teta Terezka, nebo rodič sám („Čtu já“ = jen text, bez hlasu a hudby) */
 .readswitch { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 6px auto 0; padding: 8px 14px; border: 0; background: none; color: var(--ink-muted); font: 700 14px/1.2 'Nunito', system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
