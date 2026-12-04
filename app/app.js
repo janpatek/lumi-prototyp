@@ -1053,22 +1053,57 @@ function notOffline() {
 // ---------- Co jsme už slyšeli (jen v zařízení, S.history) ----------
 const heardCount = (id) => (S.history || []).filter((x) => x.id === id && x.done).length;
 function logListen(done) {
-  if (!P || P.logged || (!done && P.i === 0)) return;
+  if (!P || P.preview || P.logged || (!done && P.i === 0)) return;
   P.logged = true;
   const c = ctx(heroes());
   S.history = [{ id: P.st.id, title: P.st.title(c), who: c.H, at: Date.now(), done, part: done ? 1 : Math.round((P.i / P.segs.length) * 100) / 100 }, ...(S.history || [])].slice(0, 200);
   store.set(S); // historie zůstává v zařízení, na server se neposílá
 }
 
-function openPlayer(st, queue) {
+// ---------- ukázka zamčené pohádky ----------
+// Bez předplatného zahraje zamčená pohádka svůj začátek (asi minutu, nejvýš polovinu pohádky) i se jménem dítěte
+// a pak nabídne Plus. Ukázka se nepočítá do Co jsme už slyšeli ani do statistik poslechu a nestahuje se celá:
+// hlas namluví jen věty z ukázky, až když hrají (kvůli nákladům na hlas).
+const PREVIEW_SEC = 60;
+function previewCount(segs) {
+  let sec = 0, n = 0;
+  while (n < segs.length && sec < PREVIEW_SEC) { sec += segs[n].t.split(/\s+/).length / 2 + (segs[n].pause || 0) + 1; n++; }
+  return Math.max(1, Math.min(n, Math.floor(segs.length / 2)));
+}
+function previewEnd() {
+  resumeClear();
+  P.playing = false;
+  ambience.duck(false);
+  ambience.stopBackground(false);
+  audioRest();
+  const c = ctx(heroes());
+  document.getElementById('ptext').insertAdjacentHTML('beforeend', `<div class="the-end"><img src="${MASCOT.head}" alt=""><h2>Konec ukázky</h2></div>`);
+  document.getElementById('ptext').insertAdjacentHTML('afterend', plusOfferHtml('Konec ukázky', `Jak to s ${esc(c.h.ins)} dopadne?`));
+  scrollInText(document.querySelector('.the-end'), false);
+  document.getElementById('playBtn').innerHTML = I.replay;
+  syncMedia();
+  // celá nabídka hned nad přehrávačem; když ji rodič zavře, zůstane v přehrávači karta s tlačítkem
+  const pp = P;
+  setTimeout(() => { if (P === pp && !S.premium && !P.playing && !document.querySelector('#modal [data-a="subscribe"]')) paywall(); }, 1200);
+}
+// po koupi nebo obnovení předplatného se z ukázky stane celá pohádka
+function previewUnlocked() {
+  if (!P || !P.preview || !S.premium) return;
+  const st = P.st;
+  closePlayer(true);
+  openPlayer(st);
+}
+
+function openPlayer(st, queue, preview = false) {
   const c = ctx(heroes());
   // nahrávky z ElevenLabs existují jen pro rodinu, pro kterou byly vygenerované
-  const rec = RECORDINGS[st.id] && RECORDINGS[st.id].hero === c.H ? RECORDINGS[st.id] : null;
-  const segs = st.text(c);
+  const rec = !preview && RECORDINGS[st.id] && RECORDINGS[st.id].hero === c.H ? RECORDINGS[st.id] : null;
+  const all = st.text(c);
+  const segs = preview ? all.slice(0, previewCount(all)) : all;
   // skládaný hlas (voice-player.js): jde, když jsou namluvené všechny věty, nebo chybějící dotáhne tts-worker
   const plan = VOICE_LINES.planStory(segs);
   const linesOk = voiceLines.missing(plan) === 0 || !!TTS_URL;
-  P = { st, segs, plan, i: 0, playing: false, stop: null, showText: true, rec, voice: linesOk ? 'lines' : rec ? rec.voices[0].id : TTS_URL ? 'cloud' : 'browser', audio: null, ready: false, prog: 0 };
+  P = { st, segs, plan, preview, i: 0, playing: false, stop: null, showText: true, rec, voice: linesOk ? 'lines' : rec ? rec.voices[0].id : TTS_URL ? 'cloud' : 'browser', audio: null, ready: false, prog: 0 };
   // pořadí pohádek pro Předchozí / Další ze zamčené obrazovky: polička, ze které se pohádka otevřela
   P.queue = queue && queue.includes(st.id) ? queue : STORIES.map((s) => s.id);
   // efekty na místech děje (audio.js storyFx): pro každý odstavec [{ line, kdy, fx }]
@@ -1078,11 +1113,12 @@ function openPlayer(st, queue) {
   // jeden přehrávač vytvořený při kliknutí – iOS pak pustí i další odstavce bez dalšího klepnutí
   if (TTS_URL) P.cloudEl = new Audio();
   $app.insertAdjacentHTML('beforeend', `
-    <div class="player" id="player" style="--c:${catColor(st)}">
+    <div class="player${preview ? ' preview' : ''}" id="player" style="--c:${catColor(st)}">
       <div class="inner">
         <div class="bar"><button class="icon-btn" data-a="closePlayer" aria-label="Zavřít">${I.close}</button><div class="pbtns">${favBtn(st.id, 'icon-btn pfav')}<button class="icon-btn" data-a="toggleText" aria-label="Text">${I.book}</button></div></div>
         <div class="pcover">${st.cover.img ? `<img src="${coverImg(st, heroes())}" alt="">` : st.cover.emoji}</div>
         <h2>${esc(st.title(c))}</h2>
+        ${preview ? '<p class="ptag">Ukázka zdarma · začátek pohádky</p>' : ''}
         <div class="ptext" id="ptext">${P.segs.map((s, i) => `<p data-i="${i}">${esc(s.t)}</p>`).join('')}<div class="self-end"><img src="${st.cats.includes('noc') ? MASCOT.sleep : MASCOT.head}" alt=""><h2>${st.cats.includes('noc') ? 'Dobrou noc' : 'Konec'}</h2></div></div>
         <div class="ptime" id="ptime" aria-live="off"><span id="ptElapsed">0:00</span><div class="ptbar"><div id="ptFill"></div></div><span id="ptLeft"></span></div>
         <div class="waiting" id="waiting"></div>
@@ -1164,7 +1200,7 @@ async function prepareStory() {
     if (p.autoplay) { p.autoplay = false; playPause(); }
   };
   // jiný hlas než skládaný (nahrávka, hlas prohlížeče) se nepřipravuje
-  if (p.voice !== 'lines') return finish(false);
+  if (p.voice !== 'lines' || p.preview) return finish(false);
   const beds = Promise.race([ambience.bedsReady(st), new Promise((r) => setTimeout(r, 15000))]);
   if (await storyOffline(st)) { await beds; return finish(true); }
   if (!live()) return;
@@ -1278,7 +1314,7 @@ MEDIA.onAction((a) => {
 const RESUME_KEY = 'ospalek.resume';
 const NATIVE_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 function resumeMark() {
-  if (!NATIVE_APP || !P) return;
+  if (!NATIVE_APP || !P || P.preview) return;
   try { localStorage.setItem(RESUME_KEY, JSON.stringify({ id: P.st.id, i: P.i, at: Date.now() })); } catch (e) { /* plné úložiště */ }
 }
 function resumeClear() { try { localStorage.removeItem(RESUME_KEY); } catch (e) { /* nic */ } }
@@ -1310,7 +1346,7 @@ function playSeg() {
   if (!P) return;
   P.stop && P.stop();
   document.getElementById('waiting').textContent = '';
-  if (P.i >= P.segs.length) return theEnd();
+  if (P.i >= P.segs.length) return P.preview ? previewEnd() : theEnd();
   resumeMark();
   P.segAt = Date.now();
   highlight();
@@ -1468,7 +1504,7 @@ function playPause() {
     P.playing = true;
     P.started = true;
     if (P.i >= P.segs.length) { P.i = 0; P.logged = false; }
-    if (!P.sync || P.sync.done) P.sync = SYNC.playStart(P.st, S);
+    if (!P.preview && (!P.sync || P.sync.done)) P.sync = SYNC.playStart(P.st, S);
     ambience.startBackground(P.st, P.i);
     document.querySelector('.the-end')?.remove();
     document.querySelector('.end-rate')?.remove();
@@ -1494,14 +1530,14 @@ function jump(d) {
 // Kdy naposledy, si pamatuje jen zařízení (S.plusAskAt, na server se nesynchronizuje, viz sync.js settingsOf).
 const PLUS_ASK_EVERY = 3 * 24 * 3600e3;
 const freeAllHeard = () => { const f = STORIES.filter((s) => s.free); return f.length > 0 && f.every((s) => heardCount(s.id)); };
-function plusOfferHtml() {
+function plusOfferHtml(tag, head) {
   const c = ctx(heroes());
   const locked = STORIES.filter((s) => !unlocked(s)).length;
   const hero = c.g('hlavním hrdinou', 'hlavní hrdinkou', 'hlavními hrdiny', 'hlavními hrdinkami');
   return `
     <div class="plus-end">
-      <p class="plus-end-tag">To byla poslední pohádka zdarma</p>
-      <h3>V dalších ${locked} pohádkách ${c.n('je', 'jsou')} ${hero} zase ${esc(c.H)}</h3>
+      <p class="plus-end-tag">${tag || 'To byla poslední pohádka zdarma'}</p>
+      <h3>${head || `V dalších ${locked} pohádkách ${c.n('je', 'jsou')} ${hero} zase ${esc(c.H)}`}</h3>
       <button class="btn cta2" data-a="plusOffer">${PRICE.trial ? `<span>Vyzkoušet ${dny(PRICE.days)} zdarma</span><span>pak ${PRICE.text} měsíčně</span>` : `<span>Odemknout všechny pohádky</span><span>za ${PRICE.text} měsíčně</span>`}</button>
       ${PRICE.trial && BILLING.native ? `<p class="fine">${TRIAL_REMIND}</p>` : ''}
     </div>`;
@@ -1712,7 +1748,8 @@ const actions = {
   open: async (el) => {
     const st = STORIES.find((s) => s.id === el.dataset.id);
     if (!st) return;
-    if (!unlocked(st)) return paywall();
+    // zamčená pohádka: ukázka začátku (jen s internetem, ukázka se nestahuje na cestu)
+    if (!unlocked(st)) return navigator.onLine ? openPlayer(st, null, true) : paywall();
     if (!navigator.onLine && !(await storyOffline(st))) return notOffline();
     const row = el.closest('.shelf-row, .grid');
     openPlayer(st, row ? [...row.querySelectorAll('.card[data-id]')].map((c) => c.dataset.id) : null);
@@ -1750,14 +1787,14 @@ const actions = {
   plusOffer: () => { S.plusAskAt = Date.now(); store.set(S); paywall(); },
   subscribe: async (el) => {
     // web: jen simulace (platí se jen v mobilní aplikaci přes App Store a Google Play, app/billing.js)
-    if (!BILLING.native) { if (WEB_DEMO) { S.premium = true; save(); closeModal(); render(); } return; }
+    if (!BILLING.native) { if (WEB_DEMO) { S.premium = true; save(); closeModal(); render(); previewUnlocked(); } return; }
     // během čekání na obchod tlačítko říká, co se děje; chyba se ukáže nad ním (jedna, lidsky) a je vidět bez posouvání
     const label = el.innerHTML, msg = document.getElementById('buyMsg');
     const back = () => { el.disabled = false; el.innerHTML = label; };
     el.disabled = true; el.innerHTML = '<span>Otevírám obchod…</span>';
     if (msg) { msg.hidden = true; msg.textContent = ''; }
     try {
-      if (await BILLING.buy()) { S.premium = true; save(); closeModal(); render(); checkTrial(true); loadOffer(); } else back();
+      if (await BILLING.buy()) { S.premium = true; save(); closeModal(); render(); checkTrial(true); loadOffer(); previewUnlocked(); } else back();
     } catch (e) {
       back();
       if (msg) { msg.textContent = buyError(e); msg.hidden = false; msg.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -1774,7 +1811,7 @@ const actions = {
     if (failed) { toast('Nákupy se nepodařilo obnovit. Zkontrolujte připojení a zkuste to znovu.'); return; }
     if (v === null) return;
     S.premium = v || codeOn(); save();
-    if (v) { closeModal(); render(); checkTrial(false); toast('Předplatné je obnovené. Všechny pohádky jsou odemčené.'); }
+    if (v) { closeModal(); render(); checkTrial(false); previewUnlocked(); toast('Předplatné je obnovené. Všechny pohádky jsou odemčené.'); }
     else toast('V tomto účtu obchodu jsme žádné předplatné nenašli.');
   },
   codeSheet: (el, e) => { e.preventDefault(); codeSheet(); },
