@@ -5,7 +5,7 @@
 //  – Se souhlasem S.ads (dotaz po klepnutí na Začít, změna v nastavení) se měří plně a s reklamním ID.
 //  – Nikdy neposíláme jména, věk ani jiné údaje o dětech, jen název kroku.
 // Fáze (Google Ads je importuje z Analytics jako konverze):
-//   first_open (automaticky) → sign_up (Začít) → dite_pridano (1. krok nastavení) → tutorial_complete (nastavení hotové)
+//   first_open (automaticky) → sign_up (Začít) → dite_pridano + tutorial_complete (nastavení hotové: od 1.29 jen přidané dítě)
 //   → prvni_pohadka (první spuštěná) → prvni_dohrana (první dohraná) → paywall (otevřená nabídka) → zkusebni_doba (koupě)
 
 const MERENI = (() => {

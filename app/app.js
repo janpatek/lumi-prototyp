@@ -292,8 +292,8 @@ const screens = {
     const steps = onbSteps();
     ui.step = Math.min(ui.step, steps.length - 1);
     return `
-      <div class="step-label">Krok ${ui.step + 1} ze ${steps.length}</div>
-      <div class="progress"><div style="width:${((ui.step + 1) / steps.length) * 100}%"></div></div>
+      ${steps.length > 1 ? `<div class="step-label">Krok ${ui.step + 1} ze ${steps.length}</div>
+      <div class="progress"><div style="width:${((ui.step + 1) / steps.length) * 100}%"></div></div>` : ''}
       ${steps[ui.step]()}`;
   },
 
@@ -308,9 +308,9 @@ const screens = {
       ${navigator.onLine ? '' : `<div class="netnote">${I.down}<span><b>Jste bez internetu.</b> Pustit jdou stažené pohádky a ty, které jste už poslouchali.</span></div>`}`;
     // stránka jedné poličky („vše ›“): mřížka se dvěma filtry
     if (ui.shelf) {
-      const base = ui.shelf === 'fav' ? favs : ui.shelf === 'all' ? STORIES : ui.shelf === 'unheard' ? STORIES.filter((s) => !heardCount(s.id)) : STORIES.filter((s) => s.cats.includes(ui.shelf));
+      const base = ui.shelf === 'fav' ? favs : ui.shelf === 'all' ? STORIES : ui.shelf === 'free' ? STORIES.filter((s) => s.free) : ui.shelf === 'unheard' ? STORIES.filter((s) => !heardCount(s.id)) : STORIES.filter((s) => s.cats.includes(ui.shelf));
       const list = (ui.shelf === 'fav' ? base : rank(base)).filter((s) => (!ui.ageOnly || fits(s)) && (!ui.unheard || !heardCount(s.id)));
-      const title = { fav: 'Oblíbené', all: 'Všechny pohádky', unheard: 'Ještě neslyšené' }[ui.shelf] || (CATEGORIES.find((k) => k.id === ui.shelf) || {}).label || '';
+      const title = { fav: 'Oblíbené', all: 'Všechny pohádky', unheard: 'Ještě neslyšené', free: 'Pohádky zdarma' }[ui.shelf] || (CATEGORIES.find((k) => k.id === ui.shelf) || {}).label || '';
       const empty = ui.shelf === 'fav' && !base.length ? 'Zatím tu nic není. Hvězdičkou u pohádky si ji uložíte sem.'
         : ui.unheard ? 'Všechny pohádky z výběru už jste slyšeli.' : 'Pro tenhle výběr tu zatím nic není.';
       return `
@@ -340,8 +340,9 @@ const screens = {
         <div class="top-btns"><button class="icon-btn" data-a="history" aria-label="Co jsme už slyšeli">${I.hist}</button><button class="icon-btn" data-a="settings" aria-label="Nastavení">${I.gear}</button></div>
       </div>
       ${banners}
+      ${S.premium ? '' : shelf('free', 'Pohádky zdarma', rank(STORIES.filter((s) => s.free)))}
       ${todayCard(hs, c)}
-      ${S.onboarded && S.notify === undefined && DAILY.supported() ? `<div class="person remind-ask"><div class="av lavender">${I.bell}</div><div class="nm"><b>Připomenout vám večer pohádku?</b><span>Každý den v ${DAILY.hour()}:00 přijde upozornění s pohádkou dne. Vypnout to jde kdykoli v nastavení.</span><span class="err" id="remindMsg"></span></div><button class="btn small" data-a="remindYes">Ano</button><button class="btn small ghost" data-a="remindNo">Ne, díky</button></div>` : ''}
+      ${S.onboarded && S.notify === undefined && DAILY.supported() && doneCount() >= 3 ? `<div class="person remind-ask"><div class="av lavender">${I.bell}</div><div class="nm"><b>Připomenout vám večer pohádku?</b><span>Každý den v ${DAILY.hour()}:00 přijde upozornění s pohádkou dne. Vypnout to jde kdykoli v nastavení.</span><span class="err" id="remindMsg"></span></div><button class="btn small" data-a="remindYes">Ano</button><button class="btn small ghost" data-a="remindNo">Ne, díky</button></div>` : ''}
       ${S.family.children.length > 1 ? `
         <div class="section-t">Hlavní hrdinové <span class="hint">– vyberte jednoho nebo víc</span></div>
         <div class="chips">${S.family.children.map((k) => `<button class="chip ${hs.includes(k) ? 'on' : ''}" data-a="hero" data-id="${k.id}" aria-pressed="${hs.includes(k)}">${hs.includes(k) ? '✓ ' : ''}${esc(k.forms.nom)}</button>`).join('')}</div>` : ''}
@@ -353,6 +354,8 @@ const screens = {
       ${shelfCats().map((k) => shelf(k.id, k.label, rank(STORIES.filter((s) => s.cats.includes(k.id))), catIcon(k.id))).join('')}
       <button class="btn ghost all-btn" data-a="shelf" data-id="all">Všechny pohádky (${STORIES.length})</button>`;
   },
+
+  more: () => (moreSteps[ui.more] || moreSteps.parents)(),
 
   history: () => {
     const h = S.history || [];
@@ -500,7 +503,7 @@ const stepKids = () => `
   <h1>Kdo bude hlavní hrdina?</h1>
   <p class="lead">Přidejte své dítě. Pohádky budou o něm – s jeho jménem, oblíbeným jídlem i zvířátkem.${S.premium ? ` Můžete přidat až ${LIMIT.children} děti.` : ` Druhé dítě přidáte s ${APP_NAME} Plus.`}</p>
   ${peopleList('child')}
-  <div class="footer-actions"><button class="btn" data-a="next" ${S.family.children.length ? '' : 'disabled'}>Pokračovat</button></div>`;
+  <div class="footer-actions"><button class="btn" data-a="finish" ${S.family.children.length ? '' : 'disabled'}>Hotovo – pustit první pohádku</button></div>`;
 
 const stepParents = () => `
   <h1>Kdo s nimi zažije dobrodružství?</h1>
@@ -538,7 +541,46 @@ const stepRemind = () => {
   </div>
   <p class="note" id="remindMsg">Telefon se vás zeptá, jestli může Ospalek posílat upozornění. Vypnout to jde kdykoli v nastavení.</p>`}`;
 };
-const onbSteps = () => [stepKids, stepParents, stepHome, ...(DAILY.supported() || DAILY.needsInstall() ? [stepRemind] : [])];
+// Nastavení před první pohádkou je jen dítě (7. 12. 2026, cesta k první pohádce co nejkratší). Rodinu, bydliště
+// a připomínku nabídneme postupně po dohraných pohádkách (moreAsk), pohádky si zatím poradí bez nich.
+const onbSteps = () => [stepKids];
+
+// ---------- doplnění po dohraných pohádkách ----------
+// Po zavření přehrávače s dohranou pohádkou se zeptáme na jednu další věc: po 1. dohrané na rodinu, po 2. na bydliště,
+// po 3. na večerní připomínku. Na každou jen jednou (S.asked), doplnit jde i později v Rodině a Nastavení.
+// první pohádka po nastavení: zdarma (s Plus jakákoli), pro věk vybraných dětí, ještě neslyšená
+function firstStory() {
+  const hs = heroes();
+  const pool = STORIES.filter((s) => s.free || S.premium);
+  const fits = (s) => hs.every((k) => k.age >= s.ages[0] && k.age <= s.ages[1]);
+  return pool.find((s) => fits(s) && !heardCount(s.id)) || pool.find((s) => !heardCount(s.id)) || pool[0] || null;
+}
+const doneCount = () => (S.history || []).filter((x) => x.done).length;
+function moreAsk() {
+  const n = doneCount(), a = S.asked || {};
+  if (n >= 1 && !a.parents && !S.family.parents.length) return 'parents';
+  if (n >= 2 && !a.home && !S.family.home.town) return 'home';
+  if (n >= 3 && !a.remind && S.notify === undefined && (DAILY.supported() || DAILY.needsInstall())) return 'remind';
+  return null;
+}
+const moreFoot = (main) => `<div class="footer-actions">${main ? `<button class="btn" data-a="moreDone">${main}</button>` : ''}<button class="link" data-a="moreDone">Teď ne</button></div>`;
+const moreSteps = {
+  parents: () => {
+    const c = ctx(heroes());
+    return `
+  <img class="onb-mascot" src="${MASCOT.head}" alt="">
+  <h1>Kdo s ${esc(c.h.ins)} zažije dobrodružství?</h1>
+  <p class="lead">Přidejte maminku, tatínka, babičku nebo mazlíčka. V dalších pohádkách se objeví vedle ${esc(c.h.gen)}.</p>
+  ${peopleList('parent')}
+  ${moreFoot(S.family.parents.length ? 'Hotovo – zpět na pohádky' : '')}`;
+  },
+  home: () => `
+  <h1>Kde bydlíte?</h1>
+  <p class="lead">Další pohádky se pak budou odehrávat na místech, která děti znají. Stačí obec. Přesnou adresu nepotřebujeme.</p>
+  ${homeForm()}
+  ${moreFoot('Uložit – zpět na pohádky')}`,
+  remind: () => stepRemind(),
+};
 
 // ---------- Oblíbené a karta pohádky ----------
 // Oblíbené jsou jen v zařízení (localStorage spolu s rodinou), na server se neposílají. Nově přidané jsou první.
@@ -1069,6 +1111,7 @@ const heardCount = (id) => (S.history || []).filter((x) => x.id === id && x.done
 function logListen(done) {
   if (!P || P.preview || P.logged || (!done && P.i === 0)) return;
   P.logged = true;
+  if (done) P.finished = true;
   const c = ctx(heroes());
   S.history = [{ id: P.st.id, title: P.st.title(c), who: c.H, at: Date.now(), done, part: done ? 1 : Math.round((P.i / P.segs.length) * 100) / 100 }, ...(S.history || [])].slice(0, 200);
   store.set(S); // historie zůstává v zařízení, na server se neposílá
@@ -1662,6 +1705,7 @@ function closePlayer(keepMedia) {
   resumeClear();
   // nabídka Plus z konce poslední pohádky zdarma: po zavření přehrávače ji otevřeme jako celou nabídku (nejvýš jednou za 3 dny)
   const askPlus = keepMedia !== true && P && P.plusOffer && !S.premium && Date.now() - (S.plusAskAt || 0) > PLUS_ASK_EVERY;
+  const askMore = keepMedia !== true && P && P.finished && !askPlus ? moreAsk() : null;
   if (P) clearInterval(P.timeIv);
   if (P) { SYNC.playEnd(P.sync, false, P.i / P.segs.length); logListen(false); stopVoice(); P = null; }
   if (keepMedia !== true) MEDIA.stop();
@@ -1670,6 +1714,7 @@ function closePlayer(keepMedia) {
   audioRest();
   document.getElementById('player')?.remove();
   if (askPlus) { S.plusAskAt = Date.now(); store.set(S); paywall(); }
+  if (askMore) { S.asked = { ...(S.asked || {}), [askMore]: Date.now() }; store.set(S); ui.more = askMore; go('more'); }
 }
 
 // ---------- Akce ----------
@@ -1693,7 +1738,16 @@ const actions = {
   news: () => { S.news = !S.news; save(); render(); },
   next: () => { if (ui.step === 0 && S.family.children.length) MERENI.once('dite_pridano'); ui.step++; render(); },
   prev: () => { syncHome(); ui.step--; render(); },
-  finish: () => { syncHome(); S.onboarded = true; save(); MERENI.once('tutorial_complete'); go('lib'); },
+  // nastavení hotové (jen dítě): rovnou otevřeme první pohádku zdarma pro věk dítěte, ať k ní rodina nemusí hledat cestu
+  finish: () => {
+    syncHome(); S.onboarded = true; save();
+    if (S.family.children.length) MERENI.once('dite_pridano');
+    MERENI.once('tutorial_complete');
+    go('lib');
+    const st = firstStory();
+    if (st && navigator.onLine) openPlayer(st);
+  },
+  moreDone: () => { if (ui.more === 'home') syncHome(); save(); go('lib'); },
   homeNext: () => { syncHome(); ui.step++; render(); },
   // připomínka: v onboardingu dokončí nastavení, jinde jen přepne stav
   remindYes: async (el) => {
@@ -1704,17 +1758,17 @@ const actions = {
     S.notify = r === 'ok' ? true : S.notify;
     if (r === 'denied') S.notify = false;
     store.set(S);
-    if (ui.screen === 'onb') {
-      if (r === 'ok') return actions.finish();
+    if (ui.screen === 'more') {
+      if (r === 'ok') return actions.moreDone();
       el.disabled = false;
-      el.outerHTML = '<button class="btn" data-a="finish">Pokračovat na pohádky</button>';
+      el.outerHTML = '<button class="btn" data-a="moreDone">Pokračovat na pohádky</button>';
       document.getElementById('remindMsg').innerHTML = `<span class="err">${r === 'denied' ? 'Upozornění jsou v prohlížeči zakázaná. Povolit je jde později v nastavení telefonu, pak připomínku zapnete v nastavení Ospalka.' : 'Připomínku se teď nepodařilo zapnout. Zkuste to později v nastavení.'}</span>`;
       return;
     }
     if (r === 'error') { el.disabled = false; const m = document.getElementById('remindMsg'); if (m) m.innerHTML = '<span class="err">Připomínku se teď nepodařilo zapnout. Zkuste to za chvíli znovu.</span>'; return; }
     render();
   },
-  remindNo: () => { S.notify = false; store.set(S); if (ui.screen === 'onb') actions.finish(); else render(); },
+  remindNo: () => { S.notify = false; store.set(S); if (ui.screen === 'more') actions.moreDone(); else render(); },
   remindOff: async () => { S.notify = false; store.set(S); await DAILY.disable(); render(); },
   addPerson: (el) => personSheet(el.dataset.kind),
   editPerson: (el) => personSheet(el.dataset.kind, el.dataset.id),
@@ -1946,7 +2000,7 @@ window.ospalekBack = () => {
     if ($modal.innerHTML) { closeModal(); return true; }
     if (document.getElementById('player')) { closePlayer(); return true; }
     if (ui.screen === 'lib' && ui.shelf) { actions.shelfBack(); return true; }
-    if (ui.screen === 'settings' || ui.screen === 'family' || ui.screen === 'history') { ui.shelf = null; go('lib'); return true; }
+    if (ui.screen === 'settings' || ui.screen === 'family' || ui.screen === 'history' || ui.screen === 'more') { ui.shelf = null; go('lib'); return true; }
     if (ui.screen === 'onb' && ui.step > 0) { actions.prev(); return true; }
   } catch (e) { /* zpět nesmí aplikaci shodit */ }
   return false;
