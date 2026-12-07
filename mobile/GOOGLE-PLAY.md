@@ -50,3 +50,13 @@ Nákup dělá vlastní plugin OspalekStore (Google Play Billing 8.3) a ověřuje
 ## D. Postup vydání
 
 1. Interní testování (až 100 testerů, hned) → 2. uzavřené testování → 3. produkce CZ a SK.
+
+## Měření reklam (Firebase, od 12/2026)
+
+Aplikace obsahuje Firebase Analytics (`@capacitor-firebase/analytics`, projekt `ospalek-dc939`, GA property 567715648 napojená na Google Ads 298-683-3707). `google-services.json` není v gitu, kopie je v Keychain pod `ospalek-google-services-json` (base64): `security find-generic-password -s ospalek-google-services-json -w | base64 -d > mobile/android/app/google-services.json`.
+Před vydáním v Play Console:
+- [ ] **Reklamní ID (App content → Advertising ID):** Ano, účel Analytika a Reklama nebo marketing (měření kampaní). Firebase přidává oprávnění `AD_ID`.
+- [ ] **Bezpečnost údajů:** doplnit *ID zařízení nebo jiná ID* (reklamní ID, ID instance aplikace) a *Aktivita v aplikaci → Interakce s aplikací*, sdílení s Googlem, účel Analytika + Reklama/marketing, volitelné (souhlas v aplikaci), šifrovaný přenos.
+- Bez souhlasu (výchozí v AndroidManifest) jde jen anonymní Consent Mode signál. Souhlas řeší `app/mereni.js`.
+- iOS: chybí `GoogleService-Info.plist`, před sestavením pro iPhone doplnit (Firebase → přidat aplikaci iOS).
+

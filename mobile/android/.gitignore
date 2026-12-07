@@ -99,3 +99,6 @@ app/src/main/assets/public
 app/src/main/assets/capacitor.config.json
 app/src/main/assets/capacitor.plugins.json
 app/src/main/res/xml/config.xml
+
+# Firebase konfigurace (obsahuje klíč, do repa nepatří; kopie v Keychain ospalek-google-services-json, base64)
+google-services.json

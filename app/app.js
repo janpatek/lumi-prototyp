@@ -406,6 +406,7 @@ const screens = {
     <div class="row-btns"><button class="btn small" data-a="offlinePick">${I.down} Vybrat pohádky</button><button class="btn small ghost" data-a="clearOffline">Smazat stažené</button></div>
     ${SYNC.on ? `<div class="section-t">Statistiky</div>
     <div class="person"><div class="nm"><b>Sdílet statistiky poslechu</b><span>${S.analytics ? 'Zapnuto: vidíme, které pohádky vaše rodina poslouchá a jak dlouho.' : 'Vypnuto: poslechy posíláme jen anonymně, bez vazby na vaši rodinu.'}</span></div><button class="btn small ${S.analytics ? 'ghost' : ''}" data-a="analytics" data-v="${S.analytics ? 0 : 1}">${S.analytics ? 'Vypnout' : 'Zapnout'}</button></div>` : ''}
+    ${MERENI.on ? `<div class="person"><div class="nm"><b>Měření reklam</b><span>${S.ads ? 'Zapnuto: Google nám měří, ze které reklamy jste přišli a jestli jste se dostali k pohádkám.' : 'Vypnuto: Google dostává jen anonymní signály bez vazby na vaše zařízení.'}</span></div><button class="btn small ${S.ads ? 'ghost' : ''}" data-a="adsToggle" data-v="${S.ads ? 0 : 1}">${S.ads ? 'Vypnout' : 'Zapnout'}</button></div>` : ''}
     <p class="note" style="margin-top:6px"><a href="../obchodni-podminky/" target="_blank" rel="noopener">Obchodní podmínky</a> · <a href="../ochrana-osobnich-udaju/" target="_blank" rel="noopener">Ochrana osobních údajů</a></p>
     <div class="section-t">Vzhled</div>
     <div class="seg">${[['auto', 'Podle času'], ['light', 'Den'], ['dark', 'Noc']].map(([v, l]) => `<button data-a="theme" data-v="${v}" class="${(S.theme || 'auto') === v ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -815,7 +816,20 @@ function libraryStat() {
   }
   return libraryStats;
 }
+// dotaz na měření reklam (jen v aplikaci, jednou, po klepnutí na Začít)
+function adsAsk() {
+  $modal.innerHTML = `
+    <div class="overlay"><div class="sheet" data-stop>
+      <img class="sheet-mascot" src="${MASCOT.mark}" alt="">
+      <h2>Můžeme měřit, odkud jste k nám přišli?</h2>
+      <p class="note">Pomůže nám to platit jen za reklamu, která maminkám a tatínkům opravdu ukáže Ospalka. Google uvidí, ze které reklamy jste přišli a jestli jste se dostali k pohádkám. O dětech mu neposíláme nic. Změnit to můžete kdykoli v nastavení.</p>
+      <div class="footer-actions"><button class="btn" data-a="adsYes">Ano, klidně</button><button class="btn ghost" data-a="adsNo">Ne, díky</button></div>
+      <p class="fine" style="text-align:center">Podrobnosti v <a href="../ochrana-osobnich-udaju/" target="_blank" rel="noopener">zásadách ochrany osobních údajů</a>.</p>
+    </div></div>`;
+}
+
 function paywall() {
+  MERENI.once('paywall');
   if (!document.querySelector('#modal [data-a="subscribe"]')) loadOffer(); // nárok na zkušební dobu se mění (po vyčerpání), při otevření ho ověříme znovu
   const lib = libraryStat();
   const many = lib.n >= 100 ? `více než ${Math.floor(lib.n / 50) * 50} pohádkám` : `${lib.n} pohádkám`;
@@ -1504,7 +1518,7 @@ function playPause() {
     P.playing = true;
     P.started = true;
     if (P.i >= P.segs.length) { P.i = 0; P.logged = false; }
-    if (!P.preview && (!P.sync || P.sync.done)) P.sync = SYNC.playStart(P.st, S);
+    if (!P.preview && (!P.sync || P.sync.done)) { P.sync = SYNC.playStart(P.st, S); MERENI.once('prvni_pohadka'); }
     ambience.startBackground(P.st, P.i);
     document.querySelector('.the-end')?.remove();
     document.querySelector('.end-rate')?.remove();
@@ -1549,6 +1563,7 @@ function theEnd() {
   resumeClear();
   P.playing = false;
   logListen(true);
+  MERENI.once('prvni_dohrana');
   // dohraná pohádka je teď celá v zařízení (věty i soubory se uložily při přehrávání)
   offlineMemo.delete(memoKey(P.st, heroes()));
   SYNC.playEnd(P.sync, true);
@@ -1661,7 +1676,14 @@ function closePlayer(keepMedia) {
 const closeModal = () => { $modal.innerHTML = ''; ui.edit = null; };
 const actions = {
   // Bez přihlášení: rodina má anonymní účet (sync.js), předplatné patří k účtu v obchodě (Obnovit nákupy na dalším zařízení).
-  start: () => { S.user = { provider: 'device' }; save(); go(S.onboarded ? 'lib' : 'onb'); },
+  // v aplikaci se před prvním krokem zeptáme na měření reklam (mereni.js), pak vznikne účet
+  start: () => {
+    if (MERENI.on && S.ads === undefined) return adsAsk();
+    S.user = { provider: 'device' }; save(); MERENI.once('sign_up', { method: 'device' }); go(S.onboarded ? 'lib' : 'onb');
+  },
+  adsYes: () => { S.ads = true; store.set(S); MERENI.consent(true); closeModal(); actions.start(); },
+  adsNo: () => { S.ads = false; store.set(S); MERENI.consent(false); closeModal(); actions.start(); },
+  adsToggle: (el) => { S.ads = el.dataset.v === '1'; store.set(S); MERENI.consent(S.ads); render(); },
   login: (el) => login(el),
   logout: async () => {
     if (!confirm('Odhlásit se? Pohádky i nastavení v tomto telefonu zůstanou, jen už nebudou spojené s vaším e-mailem.')) return;
@@ -1669,9 +1691,9 @@ const actions = {
     S.user = { provider: 'device' }; S.news = false; save(); render();
   },
   news: () => { S.news = !S.news; save(); render(); },
-  next: () => { ui.step++; render(); },
+  next: () => { if (ui.step === 0 && S.family.children.length) MERENI.once('dite_pridano'); ui.step++; render(); },
   prev: () => { syncHome(); ui.step--; render(); },
-  finish: () => { syncHome(); S.onboarded = true; save(); go('lib'); },
+  finish: () => { syncHome(); S.onboarded = true; save(); MERENI.once('tutorial_complete'); go('lib'); },
   homeNext: () => { syncHome(); ui.step++; render(); },
   // připomínka: v onboardingu dokončí nastavení, jinde jen přepne stav
   remindYes: async (el) => {
@@ -1794,7 +1816,7 @@ const actions = {
     el.disabled = true; el.innerHTML = '<span>Otevírám obchod…</span>';
     if (msg) { msg.hidden = true; msg.textContent = ''; }
     try {
-      if (await BILLING.buy()) { S.premium = true; save(); closeModal(); render(); checkTrial(true); loadOffer(); previewUnlocked(); } else back();
+      if (await BILLING.buy()) { S.premium = true; save(); MERENI.once('zkusebni_doba'); closeModal(); render(); checkTrial(true); loadOffer(); previewUnlocked(); } else back();
     } catch (e) {
       back();
       if (msg) { msg.textContent = buyError(e); msg.hidden = false; msg.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
@@ -1945,6 +1967,7 @@ render();
 // Na webu se předplatné koupit nedá. Odemknutí naoko zůstává jen pro vývoj na localhostu; dřív odemčené pohádky na webu se zamknou.
 if (!BILLING.native && !WEB_DEMO && S.premium && !codeOn()) { S.premium = false; store.set(S); }
 // odemčení kódem platí vedle předplatného z obchodu; po vypršení kódu rozhoduje jen obchod
+if (S.ads !== undefined) MERENI.consent(S.ads);
 const billingChecked = BILLING.status().then((v) => { if (v === null) return; const p = v || codeOn(); if (p !== S.premium) { S.premium = p; save(); render(); } }).catch(() => {});
 // odemčení kódem nebo kupónem podle databáze: platí i na jiném telefonu po přihlášení do stejného účtu (jen prodlužuje, nikdy nezkracuje)
 if (SYNC.on) billingChecked.then(() => SYNC.call('app_code_until')).then((ms) => {

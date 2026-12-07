@@ -43,7 +43,7 @@
   <main class="terms">
     <div class="wrap wrap-narrow">
       <h1>Ochrana osobních údajů</h1>
-      <p class="meta">Verze 4.2 · účinné od 19. 11. 2026</p>
+      <p class="meta">Verze 4.3 · účinné od 7. 12. 2026</p>
 
       <section class="summary" aria-labelledby="kratce">
         <h2 id="kratce">Krátce a lidsky</h2>
@@ -58,7 +58,7 @@
           <li>Přihlašovat se nemusíte. Bez přihlášení si aplikace sama založí anonymní účet. V mobilní aplikaci se můžete dobrovolně přihlásit přes Google (Android, iPhone) nebo Apple (iPhone). Pak od Googlu nebo Applu dostaneme jen váš e-mail: podle něj vám pomůžeme, když něco nefunguje, a účet si obnovíte na jiném telefonu. Heslo k účtu Google ani Apple nevidíme. Předplatné patří k vašemu účtu Apple nebo Google v obchodě s aplikacemi.</li>
           <li>Novinky a akce e-mailem posíláme jen přihlášeným uživatelům, kteří o ně požádají zaškrtnutím políčka. Souhlas jde kdykoli vypnout v nastavení aplikace nebo odkazem v každém e-mailu.</li>
           <li>Při psaní nových pohádek nám pomáhá umělá inteligence Claude od společnosti Anthropic. Dostane jen zadání od našeho týmu (kategorie, o čem má pohádka být, délka). Údaje o vaší rodině jí neposíláme: jména se do pohádky dosazují až ve vaší aplikaci.</li>
-          <li>Údaje neprodáváme a nepoužíváme je k reklamě. Nemáme reklamní ani analytické cookies.</li>
+          <li>Údaje neprodáváme. Při prvním spuštění se vás aplikace zeptá na měření reklam. Když souhlasíte, Google (Firebase a Google Ads) uvidí, ze které reklamy jste přišli a kam jste v aplikaci došli: spuštění, založení účtu, dokončené nastavení, první pohádka, nabídka předplatného a nákup. K tomu reklamní ID telefonu. O dětech mu nic neposíláme. Bez souhlasu dostane Google jen anonymní signály bez vazby na váš telefon. Souhlas změníte kdykoli v nastavení. Web ospalek.cz reklamní ani analytické cookies nemá.</li>
           <li>Stažené pohádky (nahrávky vět i se jménem dítěte), přehled toho, co jste už slyšeli, a oblíbené pohádky leží jen ve vašem zařízení. Na server je neposíláme. Mobilní aplikace si z našeho webu stahuje nahrávky pohádek a seznam nových pohádek; nic o vaší rodině přitom neposílá.</li>
           <li>Připomínku konce zkušební doby plánuje váš telefon sám, nic kvůli ní neposíláme na server.</li>
           <li>Když hraje pohádka, ukáže telefon na zamčené obrazovce a v oznámeních (Android) nebo v Právě hraje (iPhone) její obálku a název, třeba „Hádankové auto Toníka“. Zůstává to jen v telefonu.</li>
@@ -109,6 +109,7 @@
             <tr><td>Typ zařízení a verze aplikace</td><td>Pomoct, když něco nejde (podpora), a opravovat chyby</td><td>Plnění smlouvy; oprávněný zájem</td></tr>
             <tr><td>Statistiky poslechu přiřazené k rodině: kterou pohádku a kdy jste pustili, jak dlouho jste poslouchali, jestli jste ji dohráli a jak jste ji ohodnotili (nic moc, líbila, skvělá); odkud jste na web přišli</td><td>Zjistit, které pohádky fungují a co zlepšit</td><td>Souhlas (čl.&nbsp;6 odst.&nbsp;1 písm.&nbsp;a GDPR), který můžete kdykoli odvolat v nastavení aplikace. Bez souhlasu ukládáme jen anonymní údaj o poslechu (pohádka, délka, čas zaokrouhlený na hodinu), který nejde spojit s vaší rodinou.</td></tr>
             <tr><td>Odběr večerní připomínky: adresa zařízení u služby upozornění jeho telefonu, klíče k zašifrování zprávy, platforma a kdy bylo upozornění naposledy doručeno</td><td>Poslat jednou denně upozornění s pohádkou dne</td><td>Souhlas (čl.&nbsp;6 odst.&nbsp;1 písm.&nbsp;a GDPR): dáváte ho zapnutím připomínky a povolením upozornění, odvoláte ho vypnutím v nastavení aplikace nebo zařízení</td></tr>
+            <tr><td>Měření reklam v mobilní aplikaci (Firebase / Google Analytics): které kroky jste v aplikaci udělali (první spuštění, založení účtu, přidání dítěte, dokončené nastavení, první spuštěná a první dohraná pohádka, otevřená nabídka předplatného, nákup) a kdy, identifikátor instance aplikace, reklamní ID zařízení, typ zařízení, verze systému a aplikace, přibližná poloha podle IP adresy (země, kraj). Jména, věk ani jiné údaje o dětech neposíláme.</td><td>Zjistit, které reklamy přivádějí rodiny, které Ospalka opravdu používají, a platit jen za takové reklamy</td><td>Souhlas (čl.&nbsp;6 odst.&nbsp;1 písm.&nbsp;a GDPR), o který aplikace požádá po klepnutí na Začít a který můžete kdykoli odvolat v nastavení aplikace. Bez souhlasu posílá aplikace jen anonymní signály bez identifikátorů a bez reklamního ID (oprávněný zájem), ze kterých Google počítá jen souhrnné odhady.</td></tr>
             <tr><td>Technické údaje: IP adresa, typ zařízení nebo prohlížeče, čas požadavku</td><td>Provoz a zabezpečení aplikace a webu, ochrana před zneužitím</td><td>Oprávněný zájem</td></tr>
           </tbody>
         </table>
@@ -137,6 +138,7 @@
             <tr><td>ElevenLabs (syntetický hlas)</td><td>Text pohádky nebo věty, včetně jména dítěte, blízkých, mazlíčků a obce</td><td>Přečtení pohádky hlasem. Hotové nahrávky ukládáme, aby se nemusely generovat znovu.</td></tr>
             <tr><td>Cloudflare</td><td>Text, který se posílá k přečtení, a technické údaje; u přihlášené aplikace i anonymní identifikátor účtu, aby se nově namluvená věta započítala k vašemu účtu (identifikátor se s nahrávkou neukládá); při večerní připomínce adresa zařízení u služby upozornění a zašifrovaná zpráva</td><td>Bezpečné předání textu hlasové službě, ukládání hotových nahrávek a odeslání večerních upozornění</td></tr>
             <tr><td>Služby upozornění výrobců telefonů: Google (Firebase Cloud Messaging) a Apple (Apple Push Notification service), podle toho, jaký telefon používáte</td><td>Zašifrovanou zprávu upozornění a adresu zařízení. Obsah zprávy nepřečtou.</td><td>Doručení večerní připomínky, jen když si ji zapnete</td></tr>
+            <tr><td>Google (Firebase, Google Analytics a Google Ads; Google Ireland Limited, Irsko)</td><td>Kroky v aplikaci, identifikátor instance aplikace, typ zařízení a přibližná poloha. Se souhlasem s měřením reklam i reklamní ID zařízení. Bez souhlasu jen anonymní signály.</td><td>Měření, ze kterých reklam rodiny přicházejí a kam v aplikaci dojdou, a řízení reklam v Google Ads podle toho. Google je zde naším zpracovatelem; reklamní údaje se souhlasem zpracovává i jako samostatný správce podle svých zásad.</td></tr>
             <tr><td>GitHub (GitHub Pages)</td><td>Technické údaje, například IP adresu</td><td>Hosting webu ospalek.cz; mobilní aplikace odtud stahuje nahrávky pohádek a aktuální seznam pohádek</td></tr>
             <tr><td>OpenStreetMap (Nominatim)</td><td>Souřadnice zaokrouhlené asi na 100 metrů, jen když v aplikaci pro iPhone klepnete na <i>Podle polohy</i>, a technické údaje, například IP adresu</td><td>Zjištění názvu obce z polohy telefonu</td></tr>
             <tr><td>Supabase (databáze, server v EU – Irsko)</td><td>Křestní jména, pohlaví a věk dětí, obec, údaje o poslechu a zařízení, uplatněné kódy a kupóny. Při stažení aktuálního seznamu pohádek jen technické údaje, například IP adresu.</td><td>Uložení údajů na serveru a anonymní účet. Aktuální seznam pohádek pro aplikaci.</td></tr>
@@ -166,11 +168,13 @@
         <li>Údaje o předplatném a platbách: po dobu trvání účtu. Po smazání účtu je odpojíme od rodiny a ponecháme bez vazby na vás jako evidenci tržeb (identifikátor nákupu v obchodě, data, částky a země), po dobu, kterou ukládá zákon pro účetní doklady.</li>
         <li>Účetní doklady: 10 let, jak ukládá zákon.</li>
         <li>Komunikace s podporou: 3 roky od vyřízení, kvůli případným reklamacím a sporům.</li>
+        <li>Měření reklam u Googlu (Firebase / Google Analytics): podrobné údaje vázané na zařízení 2 měsíce, pak zůstávají jen souhrnné přehledy bez vazby na zařízení. Po odvolání souhlasu se další údaje s identifikátory neposílají.</li>
         <li>Technické záznamy u poskytovatelů hostingu: podle jejich pravidel, obvykle několik týdnů.</li>
       </ul>
 
       <h2 id="cookies">8. Cookies a úložiště v zařízení</h2>
-      <p>Nepoužíváme reklamní ani analytické cookies a nesledujeme vás napříč weby. Web ospalek.cz do vašeho zařízení nic neukládá. Aplikace používá jen své úložiště v telefonu: localStorage, aby si pamatovala vaši rodinu, nastavení, přehled poslechnutých pohádek, oblíbené pohádky, přístup k vašemu anonymnímu účtu, naposledy stažený seznam pohádek a seznam pohádek, které už jste v knihovně viděli (abychom mohli ohlásit nové), a IndexedDB s Cache Storage pro pohádky stažené na cestu, aby fungovaly i bez internetu, a plán pohádek dne. To je nutné pro fungování služby, a proto k tomu nežádáme souhlas. Když si zapnete večerní připomínku, uloží aplikace do Cache Storage i názvy pohádek se jménem dítěte, aby je mohla doplnit do upozornění; vypnutím připomínky nebo smazáním dat zmizí. Kvůli statistikám poslechu ukládáme do zařízení údaj (odkud jste na web přišli) jen s vaším souhlasem; bez něj kvůli statistikám do zařízení nic neukládáme. Souhlas zapnete nebo vypnete v aplikaci v části <i>Nastavení → Statistiky</i>.</p>
+      <p>Web ospalek.cz nepoužívá reklamní ani analytické cookies a do vašeho zařízení nic neukládá. Nikoho nesledujeme napříč weby. Aplikace používá jen své úložiště v telefonu: localStorage, aby si pamatovala vaši rodinu, nastavení, přehled poslechnutých pohádek, oblíbené pohádky, přístup k vašemu anonymnímu účtu, naposledy stažený seznam pohádek a seznam pohádek, které už jste v knihovně viděli (abychom mohli ohlásit nové), a IndexedDB s Cache Storage pro pohádky stažené na cestu, aby fungovaly i bez internetu, a plán pohádek dne. To je nutné pro fungování služby, a proto k tomu nežádáme souhlas. Když si zapnete večerní připomínku, uloží aplikace do Cache Storage i názvy pohádek se jménem dítěte, aby je mohla doplnit do upozornění; vypnutím připomínky nebo smazáním dat zmizí. Kvůli statistikám poslechu ukládáme do zařízení údaj (odkud jste na web přišli) jen s vaším souhlasem; bez něj kvůli statistikám do zařízení nic neukládáme. Souhlas zapnete nebo vypnete v aplikaci v části <i>Nastavení → Statistiky</i>.</p>
+      <p>Mobilní aplikace obsahuje sadu Firebase (Google Analytics), která v telefonu ukládá identifikátor instance aplikace a se souhlasem s měřením reklam čte i reklamní ID zařízení. Bez souhlasu reklamní ID nečte a údaje s identifikátory neposílá. Souhlas zapnete nebo vypnete v aplikaci v části <i>Nastavení → Měření reklam</i>. Reklamní ID můžete také kdykoli smazat nebo obnovit v nastavení telefonu (Google → Reklamy).</p>
 
       <h2 id="prava">9. Vaše práva</h2>
       <p>Máte právo:</p>
@@ -181,7 +185,7 @@
         <li>omezit zpracování,</li>
         <li>dostat údaje ve strojově čitelné podobě a předat je jinému správci,</li>
         <li>vznést námitku proti zpracování založenému na oprávněném zájmu,</li>
-        <li>kdykoli odvolat souhlas se statistikami poslechu, s večerní připomínkou nebo s novinkami e-mailem (v nastavení aplikace, u novinek i odkazem v e-mailu); odvolání se netýká zpracování před ním.</li>
+        <li>kdykoli odvolat souhlas se statistikami poslechu, s měřením reklam, s večerní připomínkou nebo s novinkami e-mailem (v nastavení aplikace, u novinek i odkazem v e-mailu); odvolání se netýká zpracování před ním.</li>
       </ul>
       <p>Většinu údajů můžete upravit nebo smazat rovnou v aplikaci. Jinak nám napište na <a href="mailto:support@ospalek.cz">support@ospalek.cz</a>. Odpovíme do jednoho měsíce.</p>
       <p>Když nesouhlasíte s tím, jak s údaji zacházíme, můžete podat stížnost u Úřadu pro ochranu osobních údajů (<a href="https://uoou.gov.cz" rel="noopener">uoou.gov.cz</a>), nebo u dozorového úřadu ve státě, kde bydlíte (na Slovensku <a href="https://dataprotection.gov.sk" rel="noopener">dataprotection.gov.sk</a>).</p>
@@ -197,6 +201,7 @@
         <table class="tbl">
           <thead><tr><th>Verze</th><th>Datum</th><th>Co se změnilo</th></tr></thead>
           <tbody>
+            <tr><td>4.3</td><td>7. 12. 2026</td><td>Měření reklam v mobilní aplikaci přes Firebase (Google Analytics) napojené na Google Ads: se souhlasem posíláme Googlu kroky v aplikaci (spuštění, účet, nastavení, první pohádka, nabídka, nákup) a reklamní ID, bez souhlasu jen anonymní signály. O dětech nic. Google (Firebase, Google Analytics, Google Ads) mezi příjemci, doba uložení 2 měsíce, nové nastavení <i>Měření reklam</i>.</td></tr>
             <tr><td>4.2</td><td>19. 11. 2026</td><td>Aplikace pro Android od verze 1.25 nezjišťuje polohu telefonu (Google Play ji u aplikací pro děti nepovoluje). Obec podle polohy jde najít jen v aplikaci pro iPhone.</td></tr>
             <tr><td>4.1</td><td>17. 11. 2026</td><td>Sourozenci, teta, strýček a mazlíčci z rodiny se objevují i v pohádkách. Věty s jejich jmény proto jdou k přečtení poskytovateli syntetického hlasu stejně jako jméno dítěte. Jména dál zůstávají jen v aplikaci v telefonu.</td></tr>
             <tr><td>4.0</td><td>17. 11. 2026</td><td>Aplikace pro Android od verze 1.21 nedává údaje o rodině do zálohy telefonu na Disk Google. Starší verze je do ní zahrnovaly, pokud byla záloha v telefonu zapnutá.</td></tr>

@@ -46,6 +46,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- Měření (Firebase / Google Analytics): bez souhlasu nic s identifikátory, souhlas zapne app/mereni.js -->
+        <meta-data android:name="google_analytics_default_allow_analytics_storage" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_storage" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_user_data" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
