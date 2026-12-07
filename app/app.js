@@ -1688,14 +1688,19 @@ function jump(d) {
   if (v && P.audio) { P.audio.currentTime = v.starts[P.i]; highlight(); } else if (P.playing && !v) playSeg(); else highlight();
 }
 
-// ---------- nabídka Plus po poslední pohádce zdarma ----------
-// Když rodina dohraje i poslední z pohádek zdarma (všechny zdarma už slyšela celé), ukáže přehrávač pod textem
-// nabídku Plus se jménem dítěte. Po zavření přehrávače se nabídka otevře ještě jednou, nejvýš jednou za 3 dny.
+// ---------- nabídka Plus po první a po poslední pohádce zdarma ----------
+// Když rodina dohraje svou první pohádku (zdarma) nebo i poslední z pohádek zdarma, ukáže přehrávač pod textem
+// nabídku Plus se jménem dítěte. Po první pohádce s připomínkou, kolik pohádek zdarma ještě zbývá. Po zavření přehrávače se nabídka otevře ještě jednou, nejvýš jednou za 3 dny.
 // Kdy naposledy, si pamatuje jen zařízení (S.plusAskAt, na server se nesynchronizuje, viz sync.js settingsOf).
 const PLUS_ASK_EVERY = 3 * 24 * 3600e3;
 const freeAllHeard = () => { const f = STORIES.filter((s) => s.free); return f.length > 0 && f.every((s) => heardCount(s.id)); };
+const freeLeft = () => STORIES.filter((s) => s.free && !heardCount(s.id)).length;
+// dohraná je zatím jen jedna pohádka (i když ji pustili víckrát)
+const firstHeard = () => new Set((S.history || []).filter((x) => x.done).map((x) => x.id)).size === 1;
 function plusOfferHtml(tag, head) {
   const c = ctx(heroes());
+  const left = !tag && !freeAllHeard() ? freeLeft() : 0;
+  if (left) tag = 'Líbila se vám?';
   const locked = STORIES.filter((s) => !unlocked(s)).length;
   const hero = c.g('hlavním hrdinou', 'hlavní hrdinkou', 'hlavními hrdiny', 'hlavními hrdinkami');
   return `
@@ -1704,10 +1709,14 @@ function plusOfferHtml(tag, head) {
       <h3>${head || `V dalších ${locked} pohádkách ${c.n('je', 'jsou')} ${hero} zase ${esc(c.H)}`}</h3>
       <button class="btn cta2" data-a="plusOffer">${PRICE.trial ? `<span>Vyzkoušet ${dny(PRICE.days)} zdarma</span><span>pak ${PRICE.text} měsíčně</span>` : `<span>Odemknout všechny pohádky</span><span>za ${PRICE.text} měsíčně</span>`}</button>
       ${PRICE.trial && BILLING.native ? `<p class="fine">${TRIAL_REMIND}</p>` : ''}
+      ${left ? `<p class="fine">Nechcete teď? Další ${left} ${left === 1 ? 'pohádka' : left < 5 ? 'pohádky' : 'pohádek'} zdarma ${left === 1 ? 'na vás čeká' : 'na vás čekají'} v knihovně.</p>` : ''}
     </div>`;
 }
 // nabídka má na konci přednost před hodnocením: dostane jeho místo pod textem a hodnocení se přesune do textu za „Konec“
-const plusOfferDue = () => !!P && !S.premium && P.st.free && freeAllHeard();
+const plusOfferDue = () => !!P && !S.premium && P.st.free && (freeAllHeard() || firstHeard());
+// po první pohádce se celá nabídka po zavření přehrávače otevře jen jednou (S.plusAskFirst), po poslední pohádce zdarma
+// nejvýš jednou za 3 dny (S.plusAskAt). Obojí si pamatuje jen zařízení.
+const plusOfferFirst = () => !freeAllHeard();
 
 function theEnd() {
   resumeClear();
@@ -1810,8 +1819,9 @@ function audioRest() {
 
 function closePlayer(keepMedia) {
   resumeClear();
-  // nabídka Plus z konce poslední pohádky zdarma: po zavření přehrávače ji otevřeme jako celou nabídku (nejvýš jednou za 3 dny)
-  const askPlus = keepMedia !== true && P && P.plusOffer && !S.premium && Date.now() - (S.plusAskAt || 0) > PLUS_ASK_EVERY;
+  // nabídka Plus z konce první nebo poslední pohádky zdarma: po zavření přehrávače ji otevřeme jako celou nabídku (první jednou, poslední nejvýš jednou za 3 dny)
+  const first = !!P && plusOfferFirst();
+  const askPlus = keepMedia !== true && P && P.plusOffer && !S.premium && (first ? !S.plusAskFirst : Date.now() - (S.plusAskAt || 0) > PLUS_ASK_EVERY);
   const askMore = keepMedia !== true && P && P.finished && !askPlus ? moreAsk() : null;
   if (P) clearInterval(P.timeIv);
   if (P) { SYNC.playEnd(P.sync, false, P.i / P.segs.length); logListen(false); stopVoice(); P = null; }
@@ -1820,7 +1830,7 @@ function closePlayer(keepMedia) {
   ambience.stopBackground(true);
   audioRest();
   document.getElementById('player')?.remove();
-  if (askPlus) { S.plusAskAt = Date.now(); store.set(S); paywall(); }
+  if (askPlus) { if (first) S.plusAskFirst = Date.now(); else S.plusAskAt = Date.now(); store.set(S); paywall(); }
   if (askMore) { S.asked = { ...(S.asked || {}), [askMore]: Date.now() }; store.set(S); ui.more = askMore; go('more'); }
 }
 
@@ -1971,7 +1981,7 @@ const actions = {
   },
   paywall,
   // tlačítko v nabídce na konci poslední pohádky zdarma: nabídka se otevře nad přehrávačem, po zavření přehrávače už se neopakuje
-  plusOffer: () => { S.plusAskAt = Date.now(); store.set(S); paywall(); },
+  plusOffer: () => { if (plusOfferFirst()) S.plusAskFirst = Date.now(); else S.plusAskAt = Date.now(); store.set(S); paywall(); },
   subscribe: async (el) => {
     // web: jen simulace (platí se jen v mobilní aplikaci přes App Store a Google Play, app/billing.js)
     if (!BILLING.native) { if (WEB_DEMO) { S.premium = true; save(); closeModal(); render(); previewUnlocked(); } return; }
