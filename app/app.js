@@ -317,7 +317,7 @@ const screens = {
       <div class="h6-body">
         <div class="h6-brand"><img src="${MASCOT.mark}" alt=""><span>ospalek</span></div>
         <h1 class="h6-h">Dneska budeme vyprávět<br>pohádku o <span class="h6-nm">${n}</span></h1>
-        <p class="h6-sub" aria-live="polite" data-text="Napíšete, jak se vaše dítě jmenuje, co rádo jí a kde bydlíte. Ospalek z toho složí pohádku jen pro něj a ${NARRATOR} vám ji přečte.">Napíšete, jak se vaše dítě jmenuje, co rádo jí a kde bydlíte. Ospalek z toho složí pohádku jen pro něj a ${NARRATOR} vám ji přečte.</p>
+        <p class="h6-sub" aria-live="polite" data-text="Stačí napsat, jak se vaše dítě jmenuje a kolik mu je. Ospalek mu složí pohádku na míru a ${NARRATOR} vám ji přečte.">Stačí napsat, jak se vaše dítě jmenuje a kolik mu je. Ospalek mu složí pohádku na míru a ${NARRATOR} vám ji přečte.</p>
         <button class="h6-hello" data-a="hello" aria-pressed="false">${helloBtn(false)}</button>
         <div class="h6-foot">
         ${AUTH.can.google || AUTH.can.apple ? `${loginButtons()}
