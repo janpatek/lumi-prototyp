@@ -254,6 +254,46 @@ setInterval(() => {
   if (cov) cov.src = LOGIN_COVER(loginName);
 }, 2600);
 
+// úvodní obrazovka: mluvené uvítání tety Terezky (audio/uvitani-terezka.mp3, ElevenLabs, hlas Jana, 7. 12. 2026).
+// Hraje jen po klepnutí – večer vedle usínajícího dítěte nesmí nic začít hrát samo. Titulky běží místo podnadpisu
+// (časy začátků vět v sekundách), takže obrazovka neposkakuje. Odchodem z úvodní obrazovky se uvítání zastaví.
+const HELLO = {
+  src: '../audio/uvitani-terezka.mp3', len: 16, el: null,
+  lines: [
+    [0, 'Ahoj, já jsem teta Terezka.'],
+    [2.2, 'Každý večer vám budu vyprávět pohádku, ve které hraje hlavní roli vaše dítě.'],
+    [7.2, 'Stačí mi říct, jak se jmenuje a kolik mu je, a hned si pustíme první.'],
+    [11.7, 'Tak se pěkně uvelebte, zhasněte světýlko… a jdeme na to.'],
+  ],
+};
+const helloBtn = (on) => `<span class="h6-play" aria-hidden="true">${on ? '❚❚' : '▶'}</span><span class="h6-ht"><b>${on ? 'Mluví teta Terezka' : 'Poslechněte si tetu Terezku'}</b><small>${on ? 'Klepnutím zastavíte' : `${HELLO.len} s · s titulky`}</small></span>`;
+function helloShow(on) {
+  const b = document.querySelector('.hero6 .h6-hello'), sub = document.querySelector('.hero6 .h6-sub');
+  if (b) { b.innerHTML = helloBtn(on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  if (sub) { sub.classList.toggle('cc', on); if (!on) sub.textContent = sub.dataset.text; }
+}
+function helloStop() {
+  if (!HELLO.el) return;
+  HELLO.el.pause();
+  HELLO.el = null;
+  helloShow(false);
+}
+function helloPlay() {
+  if (HELLO.el) return helloStop();
+  const a = HELLO.el = new Audio(HELLO.src);
+  const sub = document.querySelector('.hero6 .h6-sub');
+  a.ontimeupdate = () => {
+    if (!sub || HELLO.el !== a) return;
+    const line = HELLO.lines.filter(([t]) => a.currentTime >= t).pop();
+    if (line && sub.textContent !== line[1]) sub.textContent = line[1];
+  };
+  a.onended = () => { if (HELLO.el === a) { MERENI.once('uvitani_dohrano'); helloStop(); } };
+  a.onerror = () => { if (HELLO.el === a) helloStop(); };
+  helloShow(true);
+  if (sub) sub.textContent = HELLO.lines[0][1];
+  a.play().then(() => MERENI.once('uvitani_prehrano')).catch(() => { if (HELLO.el === a) helloStop(); });
+}
+
 // ---------- Obrazovky ----------
 const screens = {
   // úvodní obrazovka „Pohádka o vašem dítěti + polička“ (varianta 6, 16. 11. 2026): nahoře jezdí obálky pohádek,
@@ -277,7 +317,8 @@ const screens = {
       <div class="h6-body">
         <div class="h6-brand"><img src="${MASCOT.mark}" alt=""><span>ospalek</span></div>
         <h1 class="h6-h">Dneska budeme vyprávět<br>pohádku o <span class="h6-nm">${n}</span></h1>
-        <p class="h6-sub">Napíšete, jak se vaše dítě jmenuje, co rádo jí a kde bydlíte. Ospalek z toho složí pohádku jen pro něj a ${NARRATOR} vám ji přečte.</p>
+        <p class="h6-sub" aria-live="polite" data-text="Stačí napsat, jak se vaše dítě jmenuje a kolik mu je. Ospalek mu složí pohádku na míru a ${NARRATOR} vám ji přečte.">Stačí napsat, jak se vaše dítě jmenuje a kolik mu je. Ospalek mu složí pohádku na míru a ${NARRATOR} vám ji přečte.</p>
+        <button class="h6-hello" data-a="hello" aria-pressed="false">${helloBtn(false)}</button>
         <div class="h6-foot">
         ${AUTH.can.google || AUTH.can.apple ? `${loginButtons()}
         <button class="linkbtn" data-a="start">Pokračovat bez přihlášení</button>
@@ -1722,7 +1763,9 @@ const closeModal = () => { $modal.innerHTML = ''; ui.edit = null; };
 const actions = {
   // Bez přihlášení: rodina má anonymní účet (sync.js), předplatné patří k účtu v obchodě (Obnovit nákupy na dalším zařízení).
   // v aplikaci se před prvním krokem zeptáme na měření reklam (mereni.js), pak vznikne účet
+  hello: () => helloPlay(),
   start: () => {
+    helloStop();
     if (MERENI.on && S.ads === undefined) return adsAsk();
     S.user = { provider: 'device' }; save(); MERENI.once('sign_up', { method: 'device' }); go(S.onboarded ? 'lib' : 'onb');
   },
@@ -1943,7 +1986,7 @@ function applyTheme() {
   document.querySelector('meta[name=theme-color]').content = dark ? '#1C1E33' : '#F7F5FC';
 }
 
-function go(screen) { ui.screen = screen; render(); window.scrollTo(0, 0); }
+function go(screen) { if (screen !== 'login') helloStop(); ui.screen = screen; render(); window.scrollTo(0, 0); }
 
 function render() {
   if ((ui.screen === 'lib' || ui.screen === 'settings' || ui.screen === 'family' || ui.screen === 'history') && !S.family.children.length) { ui.screen = 'onb'; ui.step = 0; }
