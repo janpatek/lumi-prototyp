@@ -14,7 +14,7 @@ const SHELL = [
   './', 'index.html', 'styles.css', 'fonts/fonts.css',
   'fonts/fredoka-latin.woff2', 'fonts/fredoka-latin-ext.woff2', 'fonts/nunito-latin.woff2', 'fonts/nunito-latin-ext.woff2',
   'stories.cs.js', 'remote.js', 'catalog.js', 'recordings.js', 'audio.js', 'voice-lines.js', 'voice-player.js', 'offline.js', 'sync.js', 'auth.js', 'daily.js', 'billing.js', 'media.js', 'mereni.js', 'app.js', 'update.js',
-  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', '../gate.js', '../config.js', '../audio/hlas/jana/index.json', '../audio/ukazka-tonik.mp3',
+  'manifest.webmanifest', 'icon-192.png', 'icon-512.png', '../gate.js', '../config.js', '../audio/hlas/jana/index.json', '../audio/prohlidka.mp3',
   '../brand/maskot-3d/web/ospalek-mark.webp', '../brand/maskot-3d/web/ospalek-hlava.webp', '../brand/maskot-3d/web/ospalek-spi.webp',
   '../brand/maskot-3d/web/ospalek-vyprava.webp', '../brand/maskot-3d/web/ospalek-mark-64.png', '../brand/maskot-3d/web/ospalek-mark.png',
   '../brand/ikony/kat-auto.webp', '../brand/ikony/kat-dobro.webp', '../brand/ikony/kat-noc.webp', '../brand/ikony/kat-zivot.webp',

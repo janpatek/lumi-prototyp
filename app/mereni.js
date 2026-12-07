@@ -7,7 +7,7 @@
 // Fáze (Google Ads je importuje z Analytics jako konverze):
 //   first_open (automaticky) → sign_up (Začít) → dite_pridano + tutorial_complete (nastavení hotové: od 1.29 jen přidané dítě)
 //   → prvni_pohadka (první spuštěná) → prvni_dohrana (první dohraná) → paywall (otevřená nabídka) → zkusebni_doba (koupě)
-// Mimo trychtýř (od 1.31): úvodní prohlídka intro_start → intro_dokonceno / intro_preskoceno (krok), ukázka pohádky intro_ukazka / intro_ukazka_dohrana.
+// Mimo trychtýř (od 1.31): úvodní prohlídka intro_start → intro_dokonceno / intro_preskoceno (krok), zvuk prohlídky se rozehrál intro_zvuk.
 // (1.30 měla na úvodní obrazovce uvítání tety Terezky: uvitani_prehrano / uvitani_dohrano.)
 
 const MERENI = (() => {

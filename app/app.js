@@ -241,101 +241,117 @@ const codeOn = () => !!(S.codeUntil && S.codeUntil > Date.now());
 const IOS_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios');
 const yrs = (n) => `${n} ${n >= 2 && n <= 4 ? 'roky' : 'let'}`;
 
-// úvodní prohlídka „Jak Ospalek funguje“ (první spuštění, od 1.31): čtyři krátké obrazovky místo dlouhého vysvětlování –
-// jméno → město a blízcí → pohádka na míru → teta Terezka čte. Obrazovky se přepínají samy (INTRO_MS), klepnutí jde dál.
-// Po poslední (i po Přeskočit) přijde přihlašovací stránka (screens.login), která rovnou vyzve k akci.
-// Ukázku pohádky (audio/ukazka-tonik.mp3: hlas Jana přes tts-worker + hudba ukolebavka, 13 s) pustí jen klepnutí.
+// úvodní prohlídka „Jak Ospalek funguje“ (první spuštění, od 1.31): krátká filmová animace místo vysvětlování –
+// každý večer nová pohádka → hrdinou je vaše dítě → ve vašem městě s blízkými → teta Terezka čte → přes 100 pohádek.
+// Celou prohlídku podkresluje jedna zvuková stopa (audio/prohlidka.mp3, 32 s: ukolébavka, třpyt, kouzlo, pejsek,
+// hlas Jana přes tts-worker s ukázkou pohádky, cinknutí, harfa). Scény se řídí časem zvuku (INTRO_AT), bez zvuku
+// (web bez klepnutí blokuje přehrávání) hodinami. Klepnutí přeskočí na další scénu, nahoře jde zvuk ztlumit.
+// Po poslední scéně (i po Přeskočit) přijde přihlašovací stránka (screens.login), která rovnou vyzve k akci.
 // Ukázková rodina je stejná jako na landingu: Toník z Benešova.
-const INTRO_MS = [4200, 4600, 4800, 9500];
-const DEMO = {
-  src: '../audio/ukazka-tonik.mp3', len: 13, el: null,
-  lines: [
-    [0.8, 'Bylo nebylo, v <b>Benešově</b> stál jeden docela obyčejný dům.'],
-    [5.5, 'A v tom domě bydlel <b>Toník</b>.'],
-    [7.9, 'Jednoho večera uslyšel <b>Toník</b> za oknem tiché cinknutí.'],
-  ],
-};
-const intro = { timer: null, tick: null, token: 0, t0: 0 };
-function introStop() {
-  intro.token++;
-  clearTimeout(intro.timer); clearInterval(intro.tick);
-  if (DEMO.el) { DEMO.el.pause(); DEMO.el = null; }
+const INTRO_SRC = '../audio/prohlidka.mp3';
+const INTRO_AT = [0, 4.3, 8.6, 12.9, 26, 31.6]; // začátky scén v sekundách, poslední číslo = konec
+const INTRO_CC = [
+  [13.6, 'Bylo nebylo, v <b>Benešově</b> stál jeden docela obyčejný dům.'],
+  [18.3, 'A v tom domě bydlel <b>Toník</b>.'],
+  [20.7, 'Jednoho večera uslyšel <b>Toník</b> za oknem tiché cinknutí.'],
+];
+const intro = { a: null, url: null, tick: null, base: 0, t0: 0, muted: false, blocked: false };
+const introScene = (t) => { let i = 0; while (i < INTRO_AT.length - 2 && t >= INTRO_AT[i + 1]) i++; return i; };
+function introClock() {
+  const a = intro.a;
+  return a && !a.paused && a.currentTime > 0 ? a.currentTime : intro.base + (performance.now() - intro.t0) / 1000;
 }
-function introGoTo(n) { introStop(); ui.intro = Math.max(0, Math.min(n, INTRO_MS.length - 1)); render(); }
+function introStop() {
+  clearInterval(intro.tick); intro.tick = null;
+  if (intro.a) { intro.a.pause(); intro.a = null; }
+  if (intro.url) { URL.revokeObjectURL(intro.url); intro.url = null; }
+}
+function introPlay() {
+  const a = intro.a;
+  if (!a || !a.src) return;
+  a.play().then(() => { intro.blocked = false; introMuteBtn(); MERENI.once('intro_zvuk'); }).catch(() => { intro.blocked = true; introMuteBtn(); });
+}
+// spustí se při vstupu na obrazovku prohlídky (render), hodiny a zvuk běží přes všechny scény
+function introStart() {
+  introStop();
+  intro.base = INTRO_AT[ui.intro || 0]; intro.t0 = performance.now();
+  MERENI.once('intro_start');
+  // nahrávku načteme celou do paměti (320 kB): posun při klepnutí pak funguje i tam, kde server neumí části souboru
+  const a = intro.a = new Audio();
+  a.muted = intro.muted;
+  a.addEventListener('loadedmetadata', () => { if (intro.a === a) a.currentTime = introClock(); }, { once: true });
+  fetch(INTRO_SRC).then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
+    .then((b) => { if (intro.a === a) { a.src = intro.url = URL.createObjectURL(b); introPlay(); } })
+    .catch(() => { if (intro.a === a) { a.src = INTRO_SRC; introPlay(); } });
+  intro.tick = setInterval(introTick, 120);
+}
+function introTick() {
+  if (ui.screen !== 'intro') return introStop();
+  const a = intro.a;
+  if (a && !a.paused && a.currentTime > 0) { intro.base = a.currentTime; intro.t0 = performance.now(); }
+  const t = introClock();
+  if (t >= INTRO_AT[INTRO_AT.length - 1]) return introFinish();
+  const sc = introScene(t);
+  if (sc !== (ui.intro || 0)) { ui.intro = sc; render(); }
+  const cc = document.querySelector('.intro .in-cc');
+  if (cc) {
+    const line = INTRO_CC.filter(([x]) => t >= x).pop();
+    const html = line ? line[1] : '&nbsp;';
+    if (cc.dataset.html !== html) { cc.dataset.html = html; cc.innerHTML = html; cc.classList.remove('in-fade'); void cc.offsetWidth; cc.classList.add('in-fade'); }
+  }
+}
+function introGoTo(n) {
+  ui.intro = Math.max(0, Math.min(n, INTRO_AT.length - 2));
+  intro.base = INTRO_AT[ui.intro]; intro.t0 = performance.now();
+  if (intro.a) { try { intro.a.currentTime = intro.base; } catch (e) { /* zvuk ještě není načtený */ } if (intro.a.paused) introPlay(); }
+  render();
+}
 function introDone() { introStop(); S.introSeen = Date.now(); store.set(S); }
 function introFinish() { MERENI.once('intro_dokonceno'); introDone(); go('login'); }
-const introNext = (st) => (st + 1 >= INTRO_MS.length ? introFinish() : introGoTo(st + 1));
-// po vykreslení obrazovky: psaní do polí, titulky ukázky a automatický posun dál
-function introRun() {
-  introStop();
-  const tk = intro.token, st = ui.intro || 0, root = document.querySelector('.intro');
-  if (!root) return;
-  if (st === 0) MERENI.once('intro_start');
-  const later = (ms, fn) => setTimeout(() => { if (tk === intro.token) fn(); }, ms);
-  root.querySelectorAll('[data-type]').forEach((el) => {
-    const txt = el.dataset.type, at = +el.dataset.at || 0;
-    [...txt].forEach((_, i) => later(at + i * 110, () => { el.textContent = txt.slice(0, i + 1); }));
-    later(at + txt.length * 110 + 150, () => el.closest('.in-field')?.classList.add('done'));
-  });
-  if (root.querySelector('.in-cc')) {
-    intro.t0 = performance.now();
-    intro.tick = setInterval(() => {
-      const cc = document.querySelector('.intro .in-cc');
-      if (!cc) return;
-      const t = DEMO.el ? DEMO.el.currentTime : (performance.now() - intro.t0) / 1000;
-      const line = DEMO.lines.filter(([x]) => t >= x).pop();
-      const html = line ? line[1] : '&nbsp;';
-      if (cc.dataset.html !== html) { cc.dataset.html = html; cc.innerHTML = html; cc.classList.remove('in-fade'); void cc.offsetWidth; cc.classList.add('in-fade'); }
-    }, 150);
-  }
-  intro.timer = later(INTRO_MS[st], () => { if (!DEMO.el) introNext(st); });
+const introNext = (st) => (st + 1 >= INTRO_AT.length - 1 ? introFinish() : introGoTo(st + 1));
+const SPK = '<path d="M4 9v6h4l5 4V5L8 9H4z"/>';
+function introMuteBtn() {
+  const b = document.querySelector('.intro .in-mute');
+  if (!b) return;
+  const off = intro.muted || intro.blocked;
+  b.classList.toggle('off', off);
+  b.setAttribute('aria-label', off ? 'Zapnout zvuk' : 'Ztlumit zvuk');
+  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPK}${off ? '<path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>' : '<path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'}</svg>${intro.blocked && !intro.muted ? '<span>Zapnout zvuk</span>' : ''}`;
 }
-function introDemo() {
-  const btn = document.querySelector('.intro .in-demo');
-  if (DEMO.el) { DEMO.el.pause(); DEMO.el = null; btn?.classList.remove('on'); clearTimeout(intro.timer); intro.timer = setTimeout(introFinish, 1500); return; }
-  const a = DEMO.el = new Audio(DEMO.src);
-  clearTimeout(intro.timer);
-  intro.t0 = performance.now();
-  btn?.classList.add('on');
-  if (btn) btn.innerHTML = '<span aria-hidden="true">❚❚</span> Teta Terezka čte…';
-  a.onended = () => { if (DEMO.el !== a) return; DEMO.el = null; MERENI.once('intro_ukazka_dohrana'); introFinish(); };
-  a.onerror = () => { if (DEMO.el === a) { DEMO.el = null; btn?.classList.remove('on'); } };
-  a.play().then(() => MERENI.once('intro_ukazka')).catch(() => { if (DEMO.el === a) DEMO.el = null; });
+function introMute() {
+  if (intro.blocked && !intro.muted) { introPlay(); return; }
+  intro.muted = !intro.muted;
+  if (intro.a) { intro.a.muted = intro.muted; if (!intro.muted && intro.a.paused) introPlay(); }
+  introMuteBtn();
 }
+// scény: ilustrace přes celou obrazovku se pomalu přibližuje, nad ní plšík / jméno / město, dole věta slovo po slovu
+const inWords = (t, d0 = 350) => t.split(' ').map((w, i) => `<span class="in-w" style="--d:${d0 + i * 130}ms">${w}</span>`).join(' ');
+const inScene = (img, over, h, below = '') => `
+    <div class="in-bg"><img src="../covers/${img}" alt=""></div>
+    <div class="in-over">${over}</div>
+    <div class="in-txt"><h2 class="in-h">${inWords(h)}</h2>${below}</div>`;
+const inShelf = () => {
+  const covers = STORIES.map((x) => x.cover && x.cover.img).filter(Boolean);
+  const row = (k) => { const list = covers.filter((_, i) => i % 3 === k).slice(0, 10).map((src) => `<img src="${src}" alt="" loading="lazy" decoding="async">`).join(''); return list + list; };
+  return [0, 1, 2].map((k) => `<div class="in-row"><div class="in-track ${k % 2 ? 'r' : 'l'}">${row(k)}</div></div>`).join('');
+};
 const INTRO_SLIDES = [
+  () => inScene('mesicni-lodka.jpg', `<img class="in-mascot" src="${MASCOT.sleep}" alt="">`,
+    'Každý večer nová pohádka', '<p class="in-p in-late">Na dobrou noc, s hudbou a zvuky.</p>'),
+  () => inScene('jednorozci-hvezdna-louka.jpg', `
+      <div class="in-name"><small>Pohádka o</small><b>Toníkovi</b>${Array.from({ length: 9 }, (_, i) => `<i class="in-spark" style="--i:${i}"></i>`).join('')}</div>`,
+    'Hlavním hrdinou je vaše dítě'),
+  () => inScene('mesto-usina.jpg', `
+      <div class="in-pin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Benešov</div>
+      <div class="in-fam">${['babi', 'pes', 'deda'].map((i, k) => `<img src="../brand/ikony/rodina/${i}.webp" alt="" style="--d:${1300 + k * 300}ms">`).join('')}</div>`,
+    'Ve vašem městě, s babičkou i pejskem'),
+  () => inScene('kapitan-nocni-svetlo.jpg', `
+      <div class="in-rings"><i></i><i></i><i></i><img src="${MASCOT.head}" alt=""></div>`,
+    'A teta Terezka ji přečte', '<p class="in-cc" aria-live="polite">&nbsp;</p>'),
   () => `
-    <div class="in-vis"><div class="in-card in-form">
-      <img class="in-kid in-rise" src="../brand/ikony/deti/kluk-3-5a.webp" alt="">
-      <div class="in-lbl">Jméno</div><div class="in-field"><span data-type="Toník" data-at="500"></span><i class="in-caret"></i></div>
-      <div class="in-lbl">Věk</div><div class="in-chips"><span>3</span><span>4</span><span class="in-pick">5 let</span><span>6</span><span>7</span></div>
-    </div></div>
-    <h2 class="in-h">Napíšete, jak se vaše dítě jmenuje</h2>
-    <p class="in-p">A kolik mu je. Víc na začátek nepotřebujeme.</p>`,
-  () => `
-    <div class="in-vis"><div class="in-card in-form">
-      <div class="in-lbl">Kde bydlíte</div><div class="in-field"><svg class="in-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-type="Benešov" data-at="400"></span><i class="in-caret"></i></div>
-      <div class="in-lbl">Kdo s ním zažije dobrodružství</div>
-      <div class="in-fam">${[['babi', 'babička'], ['pes', 'pejsek Ben'], ['mama', 'maminka']].map(([i, n], k) => `<span class="in-pop" style="--d:${1500 + k * 450}ms"><img src="../brand/ikony/rodina/${i}.webp" alt="">${n}</span>`).join('')}</div>
-    </div></div>
-    <h2 class="in-h">Přidáte město i své blízké</h2>
-    <p class="in-p">Babičku, pejska nebo kamaráda ze školky. Klidně až později.</p>`,
-  () => `
-    <div class="in-vis"><div class="in-card in-story">
-      <img class="in-cov" src="../covers/hvezdicka.jpg" alt="">
-      <div class="in-st">Hvězdička, která spadla k <span class="in-name">Toníkovi</span></div>
-      <p class="in-tx in-rise" style="--d:1400ms">Bylo nebylo, v <b>Benešově</b> stál jeden docela obyčejný dům. A v tom domě bydlel <b>Toník</b>…</p>
-    </div></div>
-    <h2 class="in-h">Ospalek složí pohádku jen pro něj</h2>
-    <p class="in-p">Hlavním hrdinou je vaše dítě a příběh se odehraje u vás doma.</p>`,
-  () => `
-    <div class="in-vis"><div class="in-card in-player">
-      <div class="in-ph"><img src="../covers/hvezdicka.jpg" alt=""><div><b>Hvězdička, která spadla k Toníkovi</b><small>Čte teta Terezka · hudba a zvuky</small></div></div>
-      <div class="in-wave" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
-      <p class="in-cc" aria-live="polite">&nbsp;</p>
-      <button class="in-demo" data-a="introDemo"><span aria-hidden="true">▶</span> Pusťte si ukázku · ${DEMO.len} s</button>
-    </div></div>
-    <h2 class="in-h">A teta Terezka ji přečte</h2>
-    <p class="in-p">S hudbou a zvuky. Telefon můžete odložit a zhasnout.</p>`,
+    <div class="in-shelf" aria-hidden="true">${inShelf()}</div>
+    <div class="in-txt"><h2 class="in-h">${inWords('Přes 100 pohádek na dobrou noc')}</h2>
+      <p class="in-p in-late">Klasické pohádky, dobrodružství i příběhy ze života.</p></div>`,
 ];
 
 // ---------- Obrazovky ----------
@@ -345,10 +361,12 @@ const screens = {
     return `
     <div class="intro" data-step="${st}">
       <div class="in-top">
-        <div class="in-bars">${INTRO_SLIDES.map((_, i) => `<i class="${i < st ? 'done' : i === st ? 'now' : ''}" style="--ms:${INTRO_MS[i]}ms"></i>`).join('')}</div>
+        <div class="in-bars">${INTRO_SLIDES.map((_, i) => `<i class="${i < st ? 'done' : i === st ? 'now' : ''}" style="--ms:${Math.round((INTRO_AT[i + 1] - INTRO_AT[i]) * 1000)}ms"></i>`).join('')}</div>
+        <button class="in-mute" data-a="introMute"></button>
         <button class="in-skip" data-a="introSkip">Přeskočit</button>
       </div>
       <div class="in-stage" data-a="introNext">${INTRO_SLIDES[st]()}</div>
+      <div class="in-stars" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 53) % 60}%;--i:${i}"></i>`).join('')}</div>
     </div>`;
   },
   // přihlašovací stránka (od 1.31, po úvodní prohlídce): jen obrázek s plšíkem, jedna věta a tlačítka –
@@ -1805,7 +1823,7 @@ const actions = {
   // Bez přihlášení: rodina má anonymní účet (sync.js), předplatné patří k účtu v obchodě (Obnovit nákupy na dalším zařízení).
   // v aplikaci se před prvním krokem zeptáme na měření reklam (mereni.js), pak vznikne účet
   introNext: () => introNext(ui.intro || 0),
-  introDemo: () => introDemo(),
+  introMute: () => introMute(),
   introSkip: () => { MERENI.once('intro_preskoceno', { krok: (ui.intro || 0) + 1 }); introDone(); go('login'); },
   introAgain: () => { ui.intro = 0; go('intro'); },
   start: () => {
@@ -2042,7 +2060,7 @@ function render() {
   keep.forEach(([k, x]) => { const r = $app.querySelector(`.shelf-row[data-k="${k}"]`); if (r) r.scrollLeft = x; });
   if (ui.screen === 'lib') { markOffline(); saveTitles(); }
   if (ui.screen === 'settings') offlineStats();
-  if (ui.screen === 'intro') introRun();
+  if (ui.screen === 'intro') { if (!intro.tick) introStart(); introMuteBtn(); }
   // formulář bydliště může být i v modalu – překreslit ho s novými daty
   if ($modal.querySelector('#town') && ui.screen !== 'onb') actions.editHome();
 }
