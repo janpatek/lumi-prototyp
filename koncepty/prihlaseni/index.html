@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Přihlašovací stránka – návrhy</title>
+<link rel="stylesheet" href="../../app/fonts/fonts.css">
+<style>
+  :root { --night: #14162A; --gold: #FFE9A8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E9E6F5; font-family: 'Nunito', system-ui, sans-serif; color: #2E3150; }
+  header { padding: 20px 16px 4px; text-align: center; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 6px 0 0; color: #5E6180; font-size: 14px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; padding: 20px 16px 40px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .col h2 { margin: 0; font-size: 17px; }
+  .col p.k { margin: 0; max-width: 300px; text-align: center; font-size: 13px; color: #5E6180; }
+
+  /* telefon */
+  .phone { position: relative; width: 320px; height: 680px; border-radius: 34px; overflow: hidden; background: var(--night); color: #fff;
+    box-shadow: 0 0 0 8px #1d1f33, 0 20px 50px rgba(30, 30, 60, .35); display: flex; flex-direction: column; }
+  .body { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 24px 18px; }
+  .h { margin: 0; font-size: 24px; line-height: 29px; font-weight: 800; }
+  .sub { margin: 10px 0 0; font-size: 14px; line-height: 20px; color: rgba(255, 255, 255, .78); }
+  .foot { margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 13px; border-radius: 999px; background: #fff; color: #1f1f1f; font-weight: 800; font-size: 15px; }
+  .btn svg { width: 18px; height: 18px; }
+  .link { padding: 10px 0 4px; font-weight: 800; font-size: 15px; color: rgba(255, 255, 255, .9); }
+  .fine { margin: 0; font-size: 11px; line-height: 15px; color: rgba(255, 255, 255, .6); }
+  .fine u { text-underline-offset: 2px; }
+  .mascot { width: 104px; filter: drop-shadow(0 0 22px rgba(255, 220, 140, .35)); animation: bob 4.5s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+
+  /* A – stěna pohádek */
+  .a .wall { position: relative; height: 330px; overflow: hidden; flex: none; }
+  .a .rows { position: absolute; inset: -20px -40px 0; display: flex; flex-direction: column; gap: 10px; transform: rotate(-7deg); }
+  .row { overflow: visible; }
+  .track { display: flex; gap: 10px; width: max-content; }
+  .track img { width: 86px; height: 115px; border-radius: 12px; object-fit: cover; flex: none; box-shadow: 0 8px 20px rgba(0, 0, 0, .35); }
+  .track.l { animation: left 40s linear infinite; } .track.r { animation: right 44s linear infinite; }
+  @keyframes left { to { transform: translateX(-50%); } } @keyframes right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+  .a .wall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 22, 42, 0) 45%, var(--night) 96%); }
+  .a .mascot { margin-top: -78px; position: relative; }
+
+  /* B – vějíř */
+  .b .fan { position: relative; height: 330px; flex: none; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(60% 55% at 50% 45%, rgba(120, 110, 220, .35), rgba(20, 22, 42, 0) 70%); }
+  .b .fan img { position: absolute; width: 118px; height: 158px; border-radius: 14px; object-fit: cover; box-shadow: 0 12px 30px rgba(0, 0, 0, .45);
+    animation: fan 1s cubic-bezier(.3, 1.3, .6, 1) both; }
+  .b .fan img:nth-child(1) { --x: -104px; --y: 26px; --r: -16deg; animation-delay: .05s; } .b .fan img:nth-child(2) { --x: -56px; --y: 8px; --r: -8deg; animation-delay: .1s; z-index: 1; }
+  .b .fan img:nth-child(4) { --x: 56px; --y: 8px; --r: 8deg; animation-delay: .1s; z-index: 1; } .b .fan img:nth-child(5) { --x: 104px; --y: 26px; --r: 16deg; animation-delay: .05s; }
+  .b .fan img:nth-child(3) { --x: 0px; --y: -6px; --r: 0deg; width: 132px; height: 176px; z-index: 2; box-shadow: 0 0 0 3px var(--gold), 0 16px 40px rgba(0, 0, 0, .5); }
+  @keyframes fan { from { transform: translateY(30px) scale(.8); opacity: 0; } to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 1; } }
+  .b .mascot { margin-top: -64px; position: relative; z-index: 3; width: 92px; }
+  .b .count { margin: 0 0 8px; display: inline-block; padding: 5px 12px; border-radius: 999px; background: rgba(255, 233, 168, .14); color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+
+  /* C – mozaika přes celou obrazovku */
+  .c .mosaic { position: absolute; inset: -30px -30px auto; height: 470px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; transform: rotate(-8deg) scale(1.05); }
+  .c .mosaic div { display: flex; flex-direction: column; gap: 8px; animation: up 30s linear infinite; }
+  .c .mosaic div:nth-child(even) { animation-name: down; }
+  .c .mosaic img { width: 100%; aspect-ratio: 3 / 4; border-radius: 10px; object-fit: cover; }
+  @keyframes up { to { transform: translateY(-50%); } } @keyframes down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+  .c .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 22, 42, .2) 0%, rgba(20, 22, 42, .35) 30%, var(--night) 62%); }
+  .c .body { justify-content: flex-end; padding-top: 0; }
+  .c .spacer { height: 300px; flex: none; }
+  .c .mascot { width: 92px; margin-bottom: 6px; }
+
+  /* D – karusel jedné pohádky */
+  .d .stage { position: relative; height: 340px; flex: none; overflow: hidden; display: flex; align-items: center; }
+  .d .car { display: flex; gap: 14px; padding-left: 70px; animation: car 16s ease-in-out infinite; }
+  .d .card { width: 180px; flex: none; border-radius: 18px; background: #fff; padding: 7px; color: #2E3150; text-align: left; box-shadow: 0 14px 34px rgba(0, 0, 0, .4); transform: scale(.9); opacity: .6; transition: .4s; }
+  .d .card img { width: 100%; height: 200px; border-radius: 13px; object-fit: cover; display: block; }
+  .d .card b { display: block; padding: 8px 5px 4px; font-size: 14px; line-height: 18px; }
+  .d .card b span { color: #5B4FB0; }
+  .d .card.on { transform: none; opacity: 1; }
+  @keyframes car { 0%, 22% { transform: translateX(0); } 33%, 55% { transform: translateX(-194px); } 66%, 88% { transform: translateX(-388px); } 100% { transform: translateX(0); } }
+  .d .dots { display: flex; gap: 6px; justify-content: center; margin: -4px 0 14px; }
+  .d .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
+  .d .dots i:first-child { background: #fff; width: 16px; border-radius: 3px; }
+  .d .mascot { margin-top: -50px; position: relative; z-index: 3; width: 84px; }
+  .d .stage { height: 330px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Přihlašovací stránka – 4 návrhy</h1>
+  <p>Ve všech stejný text a tlačítka (varianta pro Android). Liší se jen tím, jak ukazují pohádky.</p>
+</header>
+<div class="grid" id="grid"></div>
+
+<script>
+const C = ['hvezdicka','vyprava','hadanky','drak','lednice','zubar','jednorozec-duhanek','jednorozci-hvezdna-louka','jednorozec-narozeniny','mesicni-lodka',
+  'utekle-ovecky','spaci-vlak','tajna-superschopnost','zachrana-zviratka','kapitan-nocni-svetlo','super-uklid','hrdinove-a-dest','robot-na-namesti',
+  'sul-nad-zlato','dlouhy-siroky-bystrozraky','dvanact-mesicku','zlatovlaska','velika-repa','hrnecku-var','prvni-den-ve-skolce','spani-u-babicky',
+  'bourka-nebojsa','ponozkozrout','den-naruby','cesta-za-pokladem','zmrzlinovy-dest','noc-v-lese','dinosaurus-na-zahrade','raketou-na-mesic',
+  'ponorka-pod-rybnikem','jeziskova-posta','certik-bez-strachu','zajicek-malir','kapr-zlatak','mesto-usina'].map((n) => `../../covers/${n}.jpg`);
+const img = (src) => `<img src="${src}" alt="">`;
+const MASCOT = '../../brand/maskot-3d/web/ospalek-vyprava.webp';
+const G = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.5z"/></svg>';
+const H = 'Pohádky, ve kterých hraje hlavní roli vaše dítě';
+const SUB = 'Přihlaste se a pohádky budete mít uložené i v novém telefonu.';
+const foot = `<div class="foot"><div class="btn">${G} Pokračovat s Googlem</div><div class="link">Pokračovat bez přihlášení</div>
+  <p class="fine">Pokračováním souhlasíte s <u>obchodními podmínkami</u><br>a <u>zásadami ochrany osobních údajů</u>.</p></div>`;
+const rows = (n, per) => Array.from({ length: n }, (_, k) => { const l = C.filter((_, i) => i % n === k).slice(0, per).map(img).join(''); return `<div class="row"><div class="track ${k % 2 ? 'r' : 'l'}">${l}${l}</div></div>`; }).join('');
+
+const V = [
+  { id: 'a', t: 'A · Stěna pohádek', k: 'Nahoře se pomalu posouvají tři řady obálek, plšík stojí na okraji. Nejvíc pohádek najednou, ale klidné.',
+    html: `<div class="wall"><div class="rows">${rows(3, 9)}</div></div>
+      <div class="body"><img class="mascot" src="${MASCOT}" alt=""><h2 class="h">${H}</h2><p class="sub">${SUB}</p>${foot}</div>` },
+  { id: 'b', t: 'B · Vějíř', k: 'Pět obálek se rozevře jako karty, uprostřed Hvězdička se zlatým rámečkem. Hravé a přehledné, štítek „Přes 100 pohádek“.',
+    html: `<div class="fan">${['drak', 'mesicni-lodka', 'hvezdicka', 'jednorozci-hvezdna-louka', 'spaci-vlak'].map((n) => img(`../../covers/${n}.jpg`)).join('')}</div>
+      <div class="body"><img class="mascot" src="${MASCOT}" alt=""><span class="count">PŘES 100 POHÁDEK</span><h2 class="h">${H}</h2><p class="sub">${SUB}</p>${foot}</div>` },
+  { id: 'c', t: 'C · Mozaika', k: 'Obálky vyplní celou horní polovinu a pomalu plují nahoru a dolů, text je přes ně (nejblíž Readmiu).',
+    html: `<div class="mosaic">${[0, 1, 2, 3].map((k) => { const l = C.filter((_, i) => i % 4 === k).slice(0, 7).map(img).join(''); return `<div>${l}${l}</div>`; }).join('')}</div><div class="shade"></div>
+      <div class="body"><div class="spacer"></div><img class="mascot" src="${MASCOT}" alt=""><h2 class="h">${H}</h2><p class="sub">${SUB}</p>${foot}</div>` },
+  { id: 'd', t: 'D · Karusel', k: 'Jedna velká pohádka se jménem dítěte, karty se samy posouvají. Ukazuje, že je to pohádka o „Toníkovi“.',
+    html: `<div class="stage"><div class="car">${[['hvezdicka', 'Hvězdička, která spadla k <span>Toníkovi</span>'], ['vyprava', '<span>Toník</span> a velká výprava'], ['zubar', '<span>Toník</span> jde statečně k zubaři'], ['hvezdicka', 'Hvězdička, která spadla k <span>Toníkovi</span>']]
+      .map(([n, t], i) => `<div class="card${i === 0 ? ' on' : ''}">${img(`../../covers/${n}.jpg`)}<b>${t}</b></div>`).join('')}</div></div>
+      <div class="body"><img class="mascot" src="${MASCOT}" alt=""><div class="dots"><i></i><i></i><i></i></div><h2 class="h">${H}</h2><p class="sub">${SUB}</p>${foot}</div>` },
+];
+document.getElementById('grid').innerHTML = V.map((v) => `<div class="col"><h2>${v.t}</h2><div class="phone ${v.id}">${v.html}</div><p class="k">${v.k}</p></div>`).join('');
+// karusel D: zvýraznit kartu uprostřed
+const cards = [...document.querySelectorAll('.d .card')], dots = [...document.querySelectorAll('.d .dots i')];
+let n = 0; setInterval(() => { n = (n + 1) % 3; cards.forEach((c, i) => c.classList.toggle('on', i === n)); dots.forEach((d, i) => { d.style.width = i === n ? '16px' : '6px'; d.style.borderRadius = i === n ? '3px' : '50%'; d.style.background = i === n ? '#fff' : 'rgba(255,255,255,.35)'; }); }, 5300);
+</script>
+</body>
+</html>

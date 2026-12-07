@@ -354,6 +354,12 @@ const INTRO_SLIDES = [
       <p class="in-p in-late">Klasické pohádky, dobrodružství i příběhy ze života.</p></div>`,
 ];
 
+// přihlašovací stránka: tři řady obálek (každá řada dvakrát za sebou, aby posun navazoval)
+const entRows = () => {
+  const covers = STORIES.map((x) => x.cover && x.cover.img).filter(Boolean);
+  return [0, 1, 2].map((k) => { const l = covers.filter((_, i) => i % 3 === k).slice(0, 9).map((src) => `<img src="${src}" alt="" decoding="async">`).join(''); return `<div class="ent-track ${k % 2 ? 'r' : 'l'}">${l}${l}</div>`; }).join('');
+};
+
 // ---------- Obrazovky ----------
 const screens = {
   intro: () => {
@@ -369,20 +375,21 @@ const screens = {
       <div class="in-stars" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--y:${(i * 53) % 60}%;--i:${i}"></i>`).join('')}</div>
     </div>`;
   },
-  // přihlašovací stránka (od 1.31, po úvodní prohlídce): jen obrázek s plšíkem, jedna věta a tlačítka –
-  // vysvětlování obstará prohlídka (screens.intro), tady rodinu rovnou vyzveme k akci. Vždy světlá.
+  // přihlašovací stránka (od 1.32, po úvodní prohlídce, styl Readmio, varianta A „Stěna pohádek“ z koncepty/prihlaseni):
+  // nahoře se pomalu posouvají tři šikmé řady obálek, plšík stojí na okraji panelu, pod ním jedna věta, přihlášení,
+  // „Pokračovat bez přihlášení“ a odkazy na dokumenty. Noční jako prohlídka. Po přihlášení následuje průvodce první pohádkou (onb).
   login: () => {
     const auth = AUTH.can.google || AUTH.can.apple;
     return `
     <div class="login ent">
-      <div class="ent-top" aria-hidden="true"><img class="ent-bg" src="../covers/hvezdicka.jpg" alt=""></div>
+      <div class="ent-top" aria-hidden="true"><div class="ent-rows">${entRows()}</div></div>
       <div class="ent-body">
         <img class="ent-mascot" src="${MASCOT.trip}" alt="">
-        <h1 class="ent-h">Pojďte si složit vlastní pohádku</h1>
-        <p class="ent-sub">Hlavním hrdinou bude vaše dítě a ${NARRATOR} vám ji přečte. První 3 pohádky jsou zdarma.</p>
+        <h1 class="ent-h">Pohádky, ve kterých hraje hlavní roli vaše dítě</h1>
+        <p class="ent-sub">Přihlaste se a pohádky budete mít uložené i v novém telefonu.</p>
         <div class="ent-foot">
-          ${auth ? `${loginButtons()}<button class="linkbtn" data-a="start">Pokračovat bez přihlášení</button>` : '<button class="btn" data-a="start">Začít</button>'}
-          <p class="fine"><a href="#" data-a="introAgain">Jak Ospalek funguje</a> · <a href="../obchodni-podminky/" target="_blank" rel="noopener">Obchodní podmínky</a> · <a href="../ochrana-osobnich-udaju/" target="_blank" rel="noopener">Ochrana osobních údajů</a></p>
+          ${auth ? `${loginButtons({ news: false })}<button class="linkbtn" data-a="start">Pokračovat bez přihlášení</button>` : '<button class="btn" data-a="start">Začít</button>'}
+          <p class="fine">Pokračováním souhlasíte s <a href="../obchodni-podminky/" target="_blank" rel="noopener">obchodními podmínkami</a><br>a <a href="../ochrana-osobnich-udaju/" target="_blank" rel="noopener">zásadami ochrany osobních údajů</a>.</p>
         </div>
       </div>
     </div>`;
@@ -533,11 +540,11 @@ function toast(msg) {
 const signedIn = () => !!(S.user && (S.user.provider === 'google' || S.user.provider === 'apple') && S.user.email);
 const GLOGO = '<svg viewBox="0 0 48 48" aria-hidden="true" class="glogo"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.5z"/></svg>';
 const ALOGO = '<svg viewBox="0 0 24 24" aria-hidden="true" class="alogo"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.8zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>';
-function loginButtons() {
+function loginButtons({ news = true } = {}) {
   return `<div class="login-btns">
     ${AUTH.can.apple ? `<button class="btn apple" data-a="login" data-p="apple">${ALOGO} Pokračovat s Apple</button>` : ''}
     ${AUTH.can.google ? `<button class="btn google" data-a="login" data-p="google">${GLOGO} Pokračovat s Googlem</button>` : ''}
-    <label class="news"><input type="checkbox" id="newsOpt"${S.news ? ' checked' : ''}> Pošlete mi e-mail, když přibydou nové pohádky nebo bude nějaká akce (jde kdykoli zrušit)</label>
+    ${news ? `<label class="news"><input type="checkbox" id="newsOpt"${S.news ? ' checked' : ''}> Pošlete mi e-mail, když přibydou nové pohádky nebo bude nějaká akce (jde kdykoli zrušit)</label>` : ''}
     <p class="err" id="loginErr" role="alert"></p>
   </div>`;
 }
