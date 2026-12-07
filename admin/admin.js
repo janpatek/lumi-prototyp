@@ -421,6 +421,8 @@ function pageRegistrations() {
   const per = 20, pages = Math.max(1, Math.ceil(list.length / per));
   F.regPage = Math.min(F.regPage, pages - 1);
   const emails = list.filter((f) => f.email).length;
+  const paying = list.filter((f) => f.status === 'active' || f.status === 'past_due').length;
+  const trial = list.filter((f) => f.status === 'trial').length;
   const appVisits = sum(bs, 'app');
   regChart('chReg', bs, F.range.by);
   return `
@@ -428,16 +430,16 @@ function pageRegistrations() {
     ${demoBar()}
     ${rangeFilters()}
     <div class="tiles">
-      ${tile('Registrace v období', fmt(list.length), `${fdate(parseIso(F.range.from))} – ${fdate(parseIso(F.range.to))}`)}
-      ${tile('S e-mailem', fmt(emails), `${fmt(list.length - emails)} hostů`)}
-      ${tile('Už platí', fmt(list.filter((f) => f.premium).length), pct(list.filter((f) => f.premium).length, emails) + ' z registrovaných')}
+      ${tile('Registrace v období', fmt(list.length), `${fmt(emails)} s e-mailem, ${fmt(list.length - emails)} hostů`)}
+      ${tile('Platí', `<a class="link" href="#uzivatele/segment-paying">${fmt(paying)}</a>`, `${pct(paying, list.length)} z registrovaných, peníze už přišly`)}
+      ${tile('Ve zkušební době', `<a class="link" href="#uzivatele/segment-trial">${fmt(trial)}</a>`, 'zatím nezaplatili, první platba po 3 dnech zdarma')}
       ${tile('Z návštěv aplikace', pct(list.length, appVisits), `${fmt(appVisits)} návštěv aplikace`)}
     </div>
     <section class="panel" style="margin-top:16px"><div class="panel-head"><h2>Registrace ${F.range.by === 'tyden' ? 'po týdnech' : 'po dnech'}</h2></div><div class="chart" id="chReg"></div></section>
     <section class="panel">
       <div class="panel-head"><h2>Seznam registrací</h2><span class="muted">${fmt(list.length)} uživatelů</span></div>
       <div class="table-wrap"><table><thead><tr><th>Kdy</th><th>Účet</th><th>Děti</th><th>Bydliště</th><th>Zdroj</th><th>Předplatné</th></tr></thead>
-      <tbody>${list.slice(F.regPage * per, (F.regPage + 1) * per).map((f) => `<tr><td class="num">${fdate(f.created)} <span class="muted">${f.created.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}</span></td><td>${acct(f)}</td><td>${kidsHtml(f) || '<span class="muted">–</span>'}</td><td>${esc(f.town)} <span class="muted">${esc(f.country)}</span></td><td class="muted">${esc(f.source)}</td><td>${planTag(f.premium)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">V tomhle období se nikdo neregistroval.</td></tr>'}</tbody></table></div>
+      <tbody>${list.slice(F.regPage * per, (F.regPage + 1) * per).map((f) => `<tr><td class="num">${fdate(f.created)} <span class="muted">${f.created.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}</span></td><td>${acct(f)}</td><td>${kidsHtml(f) || '<span class="muted">–</span>'}</td><td>${esc(f.town)} <span class="muted">${esc(f.country)}</span></td><td class="muted">${esc(f.source)}</td><td>${subTag(f)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">V tomhle období se nikdo neregistroval.</td></tr>'}</tbody></table></div>
       <div class="pager"><span>Strana ${F.regPage + 1} z ${pages}</span>
         <span class="head-actions"><button class="btn white sm" data-a="rpage" data-v="-1" ${F.regPage ? '' : 'disabled'}>Předchozí</button><button class="btn white sm" data-a="rpage" data-v="1" ${F.regPage < pages - 1 ? '' : 'disabled'}>Další</button></span></div>
     </section>`;
