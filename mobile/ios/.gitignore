@@ -11,3 +11,6 @@ capacitor-cordova-ios-plugins
 # Generated Config files
 App/App/capacitor.config.json
 App/App/config.xml
+
+# Firebase konfigurace (obsahuje klíč, do repa nepatří; kopie v Klíčence ospalek-googleservice-info-plist, base64)
+App/App/GoogleService-Info.plist
