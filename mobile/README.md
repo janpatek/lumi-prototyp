@@ -41,6 +41,14 @@ iOS: potřeba plné Xcode (ne jen Command Line Tools) s iOS platformou: `sudo xc
 Nastaveno: `UIBackgroundModes: audio` a `AVAudioSession` `.playback` (hraje se zamčenou obrazovkou i s přepínačem ticha), jazyk cs/sk, poloha jen při používání (`NSLocationWhenInUseUsageDescription`).
 Checklist pro App Store a technický návrh pro iOS: poznámka `ios-app-store.md` ve sdílené složce poznámek sessions.
 
+Měření (Firebase, `app/mereni.js`) na iOS: aplikace `cz.ospalek.app` v projektu Firebase ospalek-dc939 (od 8. 12. 2026). Konfigurace `ios/App/App/GoogleService-Info.plist` do repa nepatří (je v `.gitignore`, stejně jako `google-services.json` na Androidu). Kopie je v Klíčence:
+
+```bash
+security find-generic-password -a ospalek -s ospalek-googleservice-info-plist -w | base64 -d > ios/App/App/GoogleService-Info.plist
+```
+
+Krok sestavení „Firebase konfigurace“ soubor přibalí, když existuje. Bez něj se aplikace sestaví a běží, jen neměří (Xcode ukáže varování). Výchozí stav je bez souhlasu (`GOOGLE_ANALYTICS_DEFAULT_ALLOW_*` = false v `Info.plist`). Reklamní ID (IDFA) aplikace nečte, protože `GoogleAppMeasurementIdentitySupport` není přibalený, a proto nepotřebuje dotaz App Tracking Transparency. Ověřeno v simulátoru 8. 12. 2026: odešlo `first_open`, `sign_up`, `intro_start` a `intro_zvuk`, se souhlasem signály G111.
+
 Android: Android Studio, Android SDK 36, build-tools 35.0.0 (chce je AGP 8.13) a emulátor s Androidem 16.
 **JDK 21**: Java přibalená k Android Studiu 2026.2 je verze 25 a Gradle 8.14 na ní nejede. Před sestavením:
 
