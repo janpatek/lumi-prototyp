@@ -5,17 +5,17 @@
 const FAM = { q: '', seg: 'all', country: 'all', platform: 'all', sort: 'created', dir: -1, vt: null };
 
 const famCols = () => [
-  { k: 'name', label: 'Uživatel', w: 'minmax(190px, 1.5fr)', sort: true, html: (f) => `<span class="av">${f.email ? esc(initials(famName(f))) : 'H'}</span><span class="ell"><b>${esc(famName(f))}</b> <span class="muted">${esc(famMail(f)) || esc(f.id)}</span></span>` },
-  { k: 'kids', label: 'Děti', w: 'minmax(120px, 1fr)', sort: true, html: kidsHtml },
-  { k: 'town', label: 'Bydliště', w: '124px', sort: true, html: (f) => `<span class="ell">${esc(f.town)}</span> <span class="muted">${esc(f.country)}</span>` },
-  { k: 'plan', label: 'Tarif', w: '136px', html: subTag },
-  { k: 'plays30', label: 'Přehrání 30 d', w: '92px', cls: 'r', sort: true, html: (f) => (f.analytics === false ? '<span class="muted" title="Bez souhlasu se statistikami">–</span>' : fmt(f.plays30)) },
-  { k: 'min30', label: 'Minut 30 d', w: '84px', cls: 'r', sort: true, html: (f) => (f.analytics === false ? '<span class="muted">–</span>' : fmt(f.min30)) },
-  { k: 'days30', label: 'Aktivní dny', w: '110px', sort: true, html: (f) => `<span class="meter" style="width:44px"><i style="width:${(f.days30 / 30) * 100}%"></i></span><span class="num">${f.days30}/30</span>` },
-  { k: 'health', label: 'Zdraví', w: '64px', cls: 'r', sort: true, html: (f) => healthTag(f.health) },
-  { k: 'cost30', label: 'Náklady 30 d', w: '96px', cls: 'r', sort: true, html: (f) => costCell(f) },
-  { k: 'last', label: 'Naposledy', w: '100px', sort: true, html: (f) => `<span class="muted">${ago(f.lastSeen)}</span>` },
-  { k: 'created', label: 'Registrace', w: '92px', sort: true, html: (f) => `<span class="num">${fdate(f.created)}</span>` },
+  { k: 'name', label: 'Uživatel', tip: 'Jméno a e-mail účtu. Host je účet bez e-mailu, jen v jednom zařízení.', w: 'minmax(190px, 1.5fr)', sort: true, html: (f) => `<span class="av">${f.email ? esc(initials(famName(f))) : 'H'}</span><span class="ell"><b>${esc(famName(f))}</b> <span class="muted">${esc(famMail(f)) || esc(f.id)}</span></span>` },
+  { k: 'kids', label: 'Děti', tip: 'Děti, které rodina zadala v aplikaci (jméno nebo pohlaví a věk).', w: 'minmax(120px, 1fr)', sort: true, html: kidsHtml },
+  { k: 'town', label: 'Bydliště', tip: 'Obec, kterou rodina zadala v aplikaci, a země.', w: '124px', sort: true, html: (f) => `<span class="ell">${esc(f.town)}</span> <span class="muted">${esc(f.country)}</span>` },
+  { k: 'plan', label: 'Tarif', tip: 'Stav předplatného: Platí, Zkušební (3 dny zdarma), Neuhrazeno (platba neprošla), Zrušeno, Nepřevedeno (po zkušební době nezaplatili), Kód (odemčeno kódem, neplatí), Zdarma (účet s e-mailem bez Plus) nebo Host.', w: '136px', html: subTag },
+  { k: 'plays30', label: 'Přehrání 30 d', tip: 'Kolikrát rodina za posledních 30 dní pustila pohádku. Počítá se každé spuštění, i když pohádku nedoposlouchá. Pomlčka = rodina nedala souhlas se statistikami, poslechy proto nevidíme.', w: '118px', cls: 'r', sort: true, html: (f) => (f.analytics === false ? '<span class="muted" title="Bez souhlasu se statistikami">–</span>' : fmt(f.plays30)) },
+  { k: 'min30', label: 'Minut 30 d', tip: 'Kolik minut pohádek rodina za posledních 30 dní opravdu poslouchala, zaokrouhleno. 1 přehrání a 0 minut znamená, že pohádku pustili a hned vypnuli.', w: '104px', cls: 'r', sort: true, html: (f) => (f.analytics === false ? '<span class="muted" title="Bez souhlasu se statistikami">–</span>' : fmt(f.min30)) },
+  { k: 'days30', label: 'Aktivní dny', tip: 'Ve kolika z posledních 30 dní rodina pustila aspoň jednu pohádku. 30/30 = poslouchá každý večer.', w: '110px', sort: true, html: (f) => `<span class="meter" style="width:44px"><i style="width:${(f.days30 / 30) * 100}%"></i></span><span class="num">${f.days30}/30</span>` },
+  { k: 'health', label: 'Zdraví', tip: 'Odhad, jak moc rodina aplikaci používá, 0–100. Přidávají aktivní dny a přehrání, ubírají dny bez poslechu, platící mají +8. Zelená 60+, žlutá 35–59, oranžová pod 35.', w: '64px', cls: 'r', sort: true, html: (f) => healthTag(f.health) },
+  { k: 'cost30', label: 'Náklady 30 d', tip: 'Kolik nás rodina za 30 dní stála na hlasu (ElevenLabs): jen věty se jménem dítěte, které se kvůli ní nově namluvily. Hotové pohádky z mezipaměti nic nestojí.', w: '116px', cls: 'r', sort: true, html: (f) => costCell(f) },
+  { k: 'last', label: 'Naposledy', tip: 'Kdy rodina naposledy otevřela aplikaci.', w: '112px', sort: true, html: (f) => `<span class="muted">${ago(f.lastSeen)}</span>` },
+  { k: 'created', label: 'Registrace', tip: 'Kdy si rodina založila účet.', w: '124px', sort: true, html: (f) => `<span class="num">${fdate(f.created)}</span>` },
 ];
 // Variabilní náklady uživatele: kredity ElevenLabs za věty, které se kvůli němu opravdu namluvily (ne z mezipaměti).
 // Kč = kredity × cena kreditu (ostře podle tarifu z tts-workeru, jinak ručně zadaná cena ze stránky Hlas a náklady).
@@ -59,6 +59,9 @@ function pageFamilies() {
         <select data-f="famplatform" aria-label="Zařízení">${opt('platform', 'all', 'Všechna zařízení')}${opt('platform', 'iOS', 'iOS')}${opt('platform', 'Android', 'Android')}${opt('platform', 'Web', 'Web')}</select>
       </div>
       <div class="vt-host" id="famList"></div>
+      <details class="col-help" open><summary>Co znamenají sloupce</summary>
+        <dl>${famCols().filter((c) => c.tip).map((c) => `<dt>${c.label}</dt><dd>${c.tip}</dd>`).join('')}</dl>
+      </details>
     </section>`;
 }
 PAGES.rodiny = pageFamilies;

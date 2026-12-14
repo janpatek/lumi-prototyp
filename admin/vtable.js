@@ -16,7 +16,7 @@ function vtable(host, o) {
   host.innerHTML = `
     <div class="vt" style="--vt-cols:${tpl};--vt-h:${rowH}px;--vt-minw:${minW}px">
       <div class="vt-scroll" tabindex="0" role="grid" aria-rowcount="0">
-        <div class="vt-head" role="row" ${o.noHead ? 'hidden' : ''}>${o.cols.map((c) => `<div class="vt-c ${c.cls || ''}" role="columnheader" ${o.sort && o.sort.k === c.k ? `aria-sort="${o.sort.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c.sort ? `<button data-vsort="${c.k}">${c.label}<span class="vt-ar">${o.sort && o.sort.k === c.k ? (o.sort.dir > 0 ? '↑' : '↓') : ''}</span></button>` : c.label}</div>`).join('')}</div>
+        <div class="vt-head" role="row" ${o.noHead ? 'hidden' : ''}>${o.cols.map((c) => `<div class="vt-c ${c.cls || ''}" role="columnheader" ${c.tip ? `title="${c.tip}"` : ''} ${o.sort && o.sort.k === c.k ? `aria-sort="${o.sort.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c.sort ? `<button data-vsort="${c.k}">${c.label}<span class="vt-ar">${o.sort && o.sort.k === c.k ? (o.sort.dir > 0 ? '↑' : '↓') : ''}</span></button>` : c.label}</div>`).join('')}</div>
         <div class="vt-body"></div>
       </div>
       ${o.foot ? '<div class="vt-foot"></div>' : ''}

@@ -536,3 +536,11 @@ table.clickable tbody tr { cursor: pointer; }
   .grevise { flex-direction: column; align-items: stretch; }
   .gstep { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
+
+/* Vysvětlivky ke sloupcům pod seznamem uživatelů */
+.col-help { margin-top: 12px; border-top: 1.5px dashed var(--line); padding-top: 10px; font-size: 13px; }
+.col-help summary { cursor: pointer; font-weight: 800; color: var(--ink-muted); }
+.col-help dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 10px 0 0; }
+.col-help dt { font-weight: 800; white-space: nowrap; }
+.col-help dd { margin: 0; color: var(--ink-muted); }
+@media (max-width: 640px) { .col-help dl { grid-template-columns: 1fr; } .col-help dd { margin-bottom: 6px; } }
