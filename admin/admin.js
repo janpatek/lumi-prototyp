@@ -56,13 +56,17 @@ const initials = (n) => String(n || '?').split(/\s+/).map((x) => x[0]).join('').
 const famName = (f) => (!f ? 'Smazaný uživatel' : !f.email ? `Host ${f.id}` : API.can('families.pii') ? f.name : `Uživatel ${f.id}`);
 const famMail = (f) => (!f?.email ? '' : API.can('families.pii') ? f.email : f.email.replace(/^(.).*(@.*)$/, '$1•••$2'));
 const famLink = (f) => (f ? `<a class="link" href="#uzivatele/${f.id}">${esc(famName(f))}</a>` : '<span class="muted">Smazaný uživatel</span>');
-const SUB = { trial: ['Zkušební', 'honey'], active: ['Platí', 'mint'], past_due: ['Neuhrazeno', 'peach'], canceled: ['Zrušeno', 'line'], expired: ['Nepřevedeno', 'line'] };
+const SUB = { trial: ['Zkušební', 'honey'], active: ['Platí', 'mint'], past_due: ['Neuhrazeno', 'peach'], hold: ['Pozastaveno', 'peach'], canceled: ['Zrušeno', 'line'], expired: ['Nepřevedeno', 'line'] };
 const subTag = (f) => {
   if (f.test && !f.status) return '<span class="tag peach">Testovací</span>';
   if (!f.status && f.plan === 'kód') return '<span class="tag honey" title="Odemčeno kódem, neplatí">Kód</span>';
   if (!f.status) return f.email ? '<span class="tag line">Zdarma</span>' : '<span class="tag line">Host</span>';
-  const [l, c] = SUB[f.status];
-  return `<span class="tag ${c}">${l}${f.plan === 'dárek' ? ' · dárek' : ''}</span>`;
+  const [l, c] = SUB[f.status] || [f.status, 'line'];
+  const exp = f.store && f.store.expires ? new Date(f.store.expires) : null;
+  const title = f.status === 'past_due' ? `Platba neprošla. Obchod ji zkouší znovu a pohádky Plus zatím nechává otevřené${exp ? ' do ' + exp.toLocaleDateString('cs-CZ') : ''}.`
+    : f.status === 'hold' ? 'Platba neprošla a odklad skončil. Obchod předplatné pozastavil, pohádky Plus jsou zamčené, dokud rodina neopraví platbu.' : '';
+  const extra = f.status === 'past_due' && exp ? ` · do ${exp.getDate()}. ${exp.getMonth() + 1}.` : '';
+  return `<span class="tag ${c}"${title ? ` title="${title}"` : ''}>${l}${extra}${f.plan === 'dárek' ? ' · dárek' : ''}</span>`;
 };
 const healthTag = (h) => `<span class="health ${h >= 60 ? 'h-good' : h >= 35 ? 'h-mid' : 'h-bad'}" title="Zdraví účtu (0–100)">${h}</span>`;
 const kidsHtml = (f) => f.kids.map((k) => `<span class="kid ${esc(k.g)}">${API.can('families.pii') ? esc(k.name) : k.g === 'f' ? 'holka' : 'kluk'} ${esc(k.age)}</span>`).join('');
@@ -334,7 +338,7 @@ function pageOverview() {
   const conv = ended.filter((t) => t.converted).length;
   const churned = fams.filter((f) => f.subEnd >= N - 30).length;
   const tc = API.tickets.counts();
-  const gdpr = tc.gdpr, pastDue = fams.filter((f) => f.status === 'past_due').length;
+  const gdpr = tc.gdpr, pastDue = fams.filter((f) => f.status === 'past_due' || f.status === 'hold').length;
   const risk = fams.filter((f) => f.risk).length;
   const trialEnd = D.store.subs.filter((s) => s.status === 'trial' && s.expires && s.expires - Date.now() < 2 * 864e5).length;
   const ttsFail = D.ttsJobs.filter((j) => j.status === 'selhalo').length;
@@ -421,7 +425,7 @@ function pageRegistrations() {
   const per = 20, pages = Math.max(1, Math.ceil(list.length / per));
   F.regPage = Math.min(F.regPage, pages - 1);
   const emails = list.filter((f) => f.email).length;
-  const paying = list.filter((f) => f.status === 'active' || f.status === 'past_due').length;
+  const paying = list.filter(API.isPaying).length;
   const trial = list.filter((f) => f.status === 'trial').length;
   const appVisits = sum(bs, 'app');
   regChart('chReg', bs, F.range.by);

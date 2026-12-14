@@ -151,14 +151,17 @@ const API = (() => {
   const norm = (q) => D.deacc(q.trim());
 
   // ---------- Rodiny ----------
+  // Platící = peníze už přišly: aktivní předplatné, nebo odklad po neúspěšném obnovení u rodiny, která už aspoň jednou zaplatila.
+  // Odklad hned po zkušební době (paidN 0) ani pozastavené předplatné (hold) se nepočítá. Ukázková data paidN nemají.
+  const isPaying = (f) => f.status === 'active' || (f.status === 'past_due' && f.paidN !== 0);
   const SEGMENTS = {
     all: { label: 'Všechny', test: () => true },
-    paying: { label: 'Platící', test: (f) => f.status === 'active' || f.status === 'past_due' },
+    paying: { label: 'Platící', test: (f) => isPaying(f) },
     trial: { label: 'Zkušební týden', test: (f) => f.status === 'trial' },
     risk: { label: 'Riziko odchodu', test: (f) => f.risk },
     fans: { label: 'Fanoušci', test: (f) => f.days30 >= 20 },
     dormant: { label: 'Usnulé (30+ dní)', test: (f) => (D.days - 1 - f.lastI) >= 30 },
-    past_due: { label: 'Neuhrazená platba', test: (f) => f.status === 'past_due' },
+    past_due: { label: 'Neuhrazená platba', test: (f) => f.status === 'past_due' || f.status === 'hold' },
     guests: { label: 'Hosté', test: (f) => !f.email },
     news: { label: 'Souhlas s novinkami', test: (f) => !!f.newsletter },
     changers: { label: 'Často mění údaje', test: (f) => !!f.usage && f.usage.changes30 >= 3 },
@@ -180,7 +183,7 @@ const API = (() => {
   const gifts = revive(ls.get('ospalek.admin.gifts.v1', []));
 
   return {
-    PERMS, ROLES, TSTATUS, TPRI, VIEWS, SEGMENTS, OPEN,
+    PERMS, ROLES, TSTATUS, TPRI, VIEWS, SEGMENTS, OPEN, isPaying,
     me: ME, staff, staffName, can, log,
     get viewAs() { return viewAs; },
     setViewAs(r) { viewAs = r; ls.set('ospalek.admin.viewAs', r); },
