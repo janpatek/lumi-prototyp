@@ -10,14 +10,15 @@
 const SUBS = { days: 90, type: 'all', plat: 'all', vt: null };
 const TYPE_LABEL = { trial: 'Začátek zkušební doby', buy: 'První platba', convert: 'Převod ze zkušební', renew: 'Obnovení', cancel: 'Vypnuté obnovení', uncancel: 'Zapnuté obnovení', issue: 'Platba selhala', expire: 'Konec předplatného', refund: 'Vrácení peněz', pause: 'Pozastaveno' };
 const TYPE_TAG = { trial: 'honey', buy: 'mint', convert: 'mint', renew: 'mint', cancel: 'peach', uncancel: 'line', issue: 'peach', expire: 'line', refund: 'peach', pause: 'line' };
-const SUB_STATUS = { trial: 'Zkušební doba', active: 'Platí', grace: 'Platí, karta selhala (odklad)', retry: 'Obchod zkouší platbu', paused: 'Pozastaveno', expired: 'Skončilo', refunded: 'Vráceno' };
+const SUB_STATUS = { trial: 'Zkušební doba', active: 'Platí', grace: 'Platba neprošla, přístup zatím má (odklad)', retry: 'Pozastaveno, bez přístupu', paused: 'Pozastaveno', expired: 'Skončilo', refunded: 'Vráceno' };
 
 function pageSubscriptions() {
   const S = D.store, dl = S.daily, L = D.days - 1, n = SUBS.days, a = L - n + 1, b = a - n;
   const sum = (arr, x, y) => sumR(arr, x, y);
   const now = Date.now();
   const live = S.subs.filter((s) => ['active', 'grace', 'trial', 'retry'].includes(s.status) && (!s.expires || s.status === 'retry' || s.expires > now));
-  const paying = live.filter((s) => s.status === 'active' || s.status === 'grace');
+  const paidOnce = (s) => !S.per || !S.per.get(s.id) || S.per.get(s.id).paid.length > 0;
+  const paying = live.filter((s) => s.status === 'active' || (s.status === 'grace' && paidOnce(s)));
   const trials = live.filter((s) => s.status === 'trial');
   const offRenew = paying.filter((s) => !s.renew).length, trialOff = trials.filter((s) => !s.renew).length;
   const issues = S.subs.filter((s) => s.status === 'grace' || s.status === 'retry');
@@ -109,7 +110,7 @@ function pageSubscriptions() {
       ${tile('LTV realizované', kc(realized), `čistě na uživatele, který kdy platil (${fmt(payingEver.length)})`)}
       ${tile('LTV odhad', predicted ? kc(predicted) : '–', predicted ? `${kc(arppu)} ÷ odchod ${pct(churn30, base30)} měsíčně` : 'až bude odchod za 30 dní')}
       ${tile('Vráceno', kc(refunds), `${fmt(refundN)} ${plural(refundN, 'platba', 'platby', 'plateb')} · ${pct(refunds, rev)} tržeb`)}
-      ${tile('Problém s platbou', fmt(issues.length), 'obchod zkouší kartu znovu (odklad až 16 dní)')}
+      ${tile('Problém s platbou', fmt(issues.length), `${fmt(issues.filter((s) => s.status === 'grace').length)} v odkladu s přístupem, ${fmt(issues.filter((s) => s.status === 'retry').length)} pozastaveno bez přístupu`)}
       ${tile('Vypnuté obnovení', fmt(sum(dl.cancels, a, L)), `${label}, i během zkušební doby`)}
       ${tile('Zkušební → placené', fmt(sum(dl.conversions, a, L)), `první platby po zkušební době ${label}`)}
     </div>
@@ -128,7 +129,7 @@ function pageSubscriptions() {
     <div class="grid2">
       <section class="panel"><div class="panel-head"><h2>Konverze zkušební doby</h2><span class="hint">podle týdne, kdy zkušební doba začala</span></div>${trialTable}</section>
       <section class="panel"><div class="panel-head"><h2>Problém s platbou</h2></div>
-        ${issues.length ? `<div class="table-wrap"><table><tbody>${issues.slice(0, 10).map((s) => `<tr><td>${s.fam ? famLink(API.families.get(s.fam)) : '<span class="muted">nespárováno</span>'}</td><td>${esc(S.STORE[s.platform] || s.platform)}</td><td class="muted">${s.status === 'grace' ? 'odklad, pořád poslouchá' : 'přístup pozastavený'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Žádný.</p>'}
+        ${issues.length ? `<div class="table-wrap"><table><tbody>${issues.slice(0, 10).map((s) => `<tr><td>${s.fam ? famLink(API.families.get(s.fam)) : '<span class="muted">nespárováno</span>'}</td><td>${esc(S.STORE[s.platform] || s.platform)}</td><td class="muted">${s.status === 'grace' ? `odklad, přístup má${s.expires ? ' do ' + fdate(new Date(s.expires)) : ''}` : 'pozastaveno, pohádky Plus zamčené'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Žádný.</p>'}
         <p class="hint" style="margin-top:8px">Kartu zkouší obchod sám a uživateli posílá e-mail. Vrácení peněz vyřizuje Apple (uživatel žádá na reportaproblem.apple.com) nebo Google Play Console → Objednávky.</p></section>
     </div>
     <div class="grid3">

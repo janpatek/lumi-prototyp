@@ -155,10 +155,11 @@
     D.families.forEach((f) => {
       const s = latest.get(f.id); if (!s) return;
       const p = per.get(s.id) || { paid: [], trials: [] };
-      const st = { trial: 'trial', active: 'active', grace: 'past_due', retry: 'past_due', paused: 'canceled', refunded: 'canceled' }[s.status] || (p.paid.length ? 'canceled' : 'expired');
+      const st = { trial: 'trial', active: 'active', grace: 'past_due', retry: 'hold', paused: 'canceled', refunded: 'canceled' }[s.status] || (p.paid.length ? 'canceled' : 'expired');
       f.status = st; f.plan = 'měsíc';
       f.premium = ['trial', 'active', 'past_due'].includes(st) ? 'měsíc' : null;
-      f.failed = st === 'past_due';
+      f.failed = st === 'past_due' || st === 'hold';
+      f.paidN = p.paid.length; // 0 = ještě nikdy nezaplatili (selhala první platba po zkušební době)
       f.trialI = p.trials.length ? Math.max(0, idx(p.trials[0].s)) : -1;
       f.subI = p.paid.length ? Math.max(0, idx(p.paid[0].s)) : -1;
       f.subEnd = st === 'canceled' && p.lastPaidEnd ? Math.min(N - 1, idx(p.lastPaidEnd)) : -1;
